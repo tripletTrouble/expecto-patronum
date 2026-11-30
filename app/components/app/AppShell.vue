@@ -36,6 +36,12 @@ const navigationItems: Array<NavigationMenuItem & { roles?: Array<'ADMIN' | 'TEA
     to: '/teacher/categories',
     roles: ['TEACHER'],
   },
+  {
+    label: 'Bank soal',
+    icon: 'i-lucide-file-question',
+    to: '/teacher/questions',
+    roles: ['TEACHER'],
+  },
 ]
 
 const navigation = computed<NavigationMenuItem[][]>(() => [[
@@ -54,6 +60,8 @@ const pageTitles: Record<string, string> = {
   '/teacher': 'Dashboard guru',
   '/admin/teachers': 'Persetujuan guru',
   '/teacher/categories': 'Kategori',
+  '/teacher/questions': 'Bank soal',
+  '/teacher/questions/new': 'Buat soal',
 }
 
 const pageTitle = computed(() => pageTitles[route.path] ?? 'Dashboard')

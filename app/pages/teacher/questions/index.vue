@@ -1,0 +1,251 @@
+<script setup lang="ts">
+definePageMeta({ layout: 'dashboard' })
+useHead({ title: 'Bank soal - Expecto Patronum' })
+
+type Category = { id: string, name: string }
+type Question = {
+  id: string
+  categoryId: string
+  type: 'SINGLE' | 'MULTIPLE' | string
+  bodyText: string
+  explanation: string | null
+  options: Array<{ isCorrect: boolean }>
+  updatedAt: string
+}
+type QuestionResponse = {
+  data: Question[]
+  pagination: { page: number, pageSize: number, total: number, totalPages: number }
+}
+type CategoryResponse = { data: Category[] }
+
+const questions = ref<Question[]>([])
+const categories = ref<Category[]>([])
+const isLoading = ref(true)
+const errorMessage = ref('')
+const search = ref('')
+const type = ref<string | undefined>(undefined)
+const categoryId = ref<string | undefined>(undefined)
+const deletingQuestion = ref<Question | null>(null)
+const isDeleteModalOpen = ref(false)
+const isDeleting = ref(false)
+
+function errorMessageFrom(error: unknown, fallback: string) {
+  if (error && typeof error === 'object' && 'data' in error)
+    return (error.data as { message?: string } | undefined)?.message ?? fallback
+  return fallback
+}
+
+function categoryName(id: string) {
+  return categories.value.find(category => category.id === id)?.name ?? 'Kategori tidak ditemukan'
+}
+
+function typeLabel(value: string) {
+  return value === 'MULTIPLE' ? 'Pilihan ganda' : 'Pilihan tunggal'
+}
+
+async function loadQuestions() {
+  isLoading.value = true
+  errorMessage.value = ''
+  try {
+    const [questionResponse, categoryResponse] = await Promise.all([
+      useRequestFetch()<QuestionResponse>('/api/teacher/questions', {
+        query: { search: search.value.trim() || undefined, type: type.value, categoryId: categoryId.value, pageSize: 100 },
+      }),
+      useRequestFetch()<CategoryResponse>('/api/teacher/categories'),
+    ])
+    questions.value = questionResponse.data
+    categories.value = categoryResponse.data
+  }
+  catch (error: unknown) {
+    errorMessage.value = errorMessageFrom(error, 'Bank soal belum dapat dimuat. Silakan coba lagi.')
+  }
+  finally {
+    isLoading.value = false
+  }
+}
+
+function requestDelete(question: Question) {
+  deletingQuestion.value = question
+  isDeleteModalOpen.value = true
+}
+
+async function confirmDelete() {
+  if (!deletingQuestion.value) return
+  const question = deletingQuestion.value
+  isDeleting.value = true
+  try {
+    await $fetch(`/api/teacher/questions/${question.id}`, { method: 'DELETE' })
+    isDeleteModalOpen.value = false
+    deletingQuestion.value = null
+    await loadQuestions()
+  }
+  catch (error: unknown) {
+    errorMessage.value = errorMessageFrom(error, 'Soal belum dapat dihapus. Silakan coba lagi.')
+  }
+  finally {
+    isDeleting.value = false
+  }
+}
+
+watch([search, type, categoryId], () => {
+  void loadQuestions()
+})
+await loadQuestions()
+</script>
+
+<template>
+  <section class="space-y-5">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="text-sm text-indigo-200">
+          Bank soal
+        </p>
+        <h1 class="text-2xl font-semibold text-white">
+          Soal saya
+        </h1>
+      </div>
+      <UButton
+        to="/teacher/questions/new"
+        icon="i-lucide-plus"
+      >
+        Buat soal
+      </UButton>
+    </div>
+
+    <AppCard>
+      <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_12rem_14rem]">
+        <UInput
+          v-model="search"
+          icon="i-lucide-search"
+          placeholder="Cari isi soal"
+          aria-label="Cari isi soal"
+        />
+        <USelect
+          v-model="type"
+          :items="[
+            { label: 'Semua jenis', value: undefined },
+            { label: 'Pilihan tunggal', value: 'SINGLE' },
+            { label: 'Pilihan ganda', value: 'MULTIPLE' },
+          ]"
+          placeholder="Semua jenis"
+          aria-label="Filter jenis soal"
+        />
+        <USelect
+          v-model="categoryId"
+          :items="[
+            { label: 'Semua kategori', value: undefined },
+            ...categories.map(category => ({ label: category.name, value: category.id })),
+          ]"
+          placeholder="Semua kategori"
+          aria-label="Filter kategori"
+        />
+      </div>
+    </AppCard>
+
+    <UAlert
+      v-if="errorMessage"
+      color="error"
+      variant="soft"
+      :description="errorMessage"
+      role="alert"
+    />
+    <div
+      v-if="isLoading"
+      class="grid gap-4 md:grid-cols-2"
+      aria-label="Memuat soal"
+    >
+      <USkeleton
+        v-for="index in 4"
+        :key="index"
+        class="h-40 rounded-xl bg-translucent"
+      />
+    </div>
+    <AppCard
+      v-else-if="questions.length === 0"
+      class="text-center"
+    >
+      <UIcon
+        name="i-lucide-file-question"
+        class="mx-auto mb-3 size-8 text-indigo-200"
+        aria-hidden="true"
+      />
+      <p class="font-medium text-white">
+        {{ search.trim() || type || categoryId ? 'Soal tidak ditemukan' : 'Belum ada soal' }}
+      </p>
+      <p class="mt-1 text-sm text-indigo-200">
+        {{ search.trim() || type || categoryId ? 'Coba ubah filter pencarian.' : 'Buat soal pertama untuk mengisi bank soal.' }}
+      </p>
+    </AppCard>
+    <div
+      v-else
+      class="grid gap-4 md:grid-cols-2"
+    >
+      <AppCard
+        v-for="question in questions"
+        :key="question.id"
+        class="flex min-w-0 flex-col gap-4"
+      >
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0 space-y-2">
+            <div class="flex flex-wrap gap-2 text-xs text-indigo-200">
+              <span class="rounded-full bg-indigo-400/20 px-2 py-1">{{ typeLabel(question.type) }}</span>
+              <span class="rounded-full bg-white/10 px-2 py-1">{{ categoryName(question.categoryId) }}</span>
+            </div>
+            <p class="line-clamp-3 text-white">
+              {{ question.bodyText }}
+            </p>
+          </div>
+          <UDropdownMenu
+            :items="[[
+              { label: 'Ubah', icon: 'i-lucide-pencil', to: `/teacher/questions/${question.id}/edit` },
+              { label: 'Hapus', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => requestDelete(question) },
+            ]]"
+          >
+            <UButton
+              color="neutral"
+              variant="ghost"
+              icon="i-lucide-ellipsis-vertical"
+              aria-label="Aksi soal"
+            />
+          </UDropdownMenu>
+        </div>
+        <div class="mt-auto flex items-center justify-between text-sm text-indigo-200">
+          <span>{{ question.options.length }} opsi</span>
+          <NuxtLink
+            :to="`/teacher/questions/${question.id}/edit`"
+            class="font-medium text-cyan-200 hover:text-white"
+          >
+            Ubah soal
+          </NuxtLink>
+        </div>
+      </AppCard>
+    </div>
+
+    <UModal
+      v-model:open="isDeleteModalOpen"
+      title="Hapus soal"
+    >
+      <template #body>
+        <p class="text-sm text-gray-600 dark:text-gray-300">
+          Yakin ingin menghapus soal ini? Soal tidak akan tampil lagi di bank soal.
+        </p>
+      </template>
+      <template #footer>
+        <UButton
+          color="neutral"
+          variant="ghost"
+          @click="isDeleteModalOpen = false"
+        >
+          Batal
+        </UButton>
+        <UButton
+          color="error"
+          :loading="isDeleting"
+          @click="confirmDelete"
+        >
+          Hapus soal
+        </UButton>
+      </template>
+    </UModal>
+  </section>
+</template>

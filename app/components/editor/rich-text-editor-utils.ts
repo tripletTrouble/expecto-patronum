@@ -4,7 +4,7 @@ import {
   BODY_ALLOWED_TAGS,
   INLINE_ALLOWED_TAGS,
   sanitizer,
-} from '../../../shared/question-validation'
+} from '#shared/question-validation'
 
 export function sanitizeEditorContent(html: string, mode: 'body' | 'option') {
   if (mode === 'body') return sanitizer.body(html)

@@ -6,6 +6,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '#imports': resolve(import.meta.dirname, 'test/unit/nuxt-imports.ts'),
+      '#shared': resolve(import.meta.dirname, 'shared'),
     },
   },
   ssr: {
