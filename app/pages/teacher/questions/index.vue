@@ -8,10 +8,11 @@ type Category = { id: string, name: string }
 type Question = {
   id: string
   categoryId: string
-  type: 'SINGLE' | 'MULTIPLE' | string
+  type: 'SINGLE' | 'MULTIPLE' | 'MATCHING' | 'TRUE_FALSE'
   bodyText: string
+  points: number
   explanation: string | null
-  options: Array<{ isCorrect: boolean }>
+  options: Array<{ text: string, isCorrect: boolean, side?: string | null, matchKey?: string | null }>
   updatedAt: string
 }
 type QuestionResponse = {
@@ -27,8 +28,11 @@ const errorMessage = ref('')
 const search = ref('')
 const type = ref<string | undefined>(undefined)
 const categoryId = ref<string | undefined>(undefined)
+const pagination = ref<QuestionResponse['pagination']>({ page: 1, pageSize: 20, total: 0, totalPages: 0 })
 const deletingQuestion = ref<Question | null>(null)
+const previewingQuestion = ref<Question | null>(null)
 const isDeleteModalOpen = ref(false)
+const isPreviewModalOpen = ref(false)
 const isDeleting = ref(false)
 
 function errorMessageFrom(error: unknown, fallback: string) {
@@ -43,8 +47,18 @@ function categoryName(id: string) {
 
 function typeLabel(value: string) {
   if (value === 'MULTIPLE') return 'Pilihan ganda'
+  if (value === 'MATCHING') return 'Mencocokkan'
   if (value === 'TRUE_FALSE') return 'Benar atau Salah'
   return 'Pilihan tunggal'
+}
+
+function resetPage() {
+  if (pagination.value.page !== 1) pagination.value.page = 1
+}
+
+function updatePage(page: number) {
+  pagination.value.page = page
+  void loadQuestions()
 }
 
 async function loadQuestions() {
@@ -53,11 +67,12 @@ async function loadQuestions() {
   try {
     const [questionResponse, categoryResponse] = await Promise.all([
       useRequestFetch()<QuestionResponse>('/api/teacher/questions', {
-        query: { search: search.value.trim() || undefined, type: type.value, categoryId: categoryId.value, pageSize: 100 },
+        query: { search: search.value.trim() || undefined, type: type.value, categoryId: categoryId.value, page: pagination.value.page, pageSize: pagination.value.pageSize },
       }),
       useRequestFetch()<CategoryResponse>('/api/teacher/categories'),
     ])
     questions.value = questionResponse.data.filter(question => isEditableQuestionType(question.type))
+    pagination.value = questionResponse.pagination
     categories.value = categoryResponse.data
   }
   catch (error: unknown) {
@@ -66,6 +81,11 @@ async function loadQuestions() {
   finally {
     isLoading.value = false
   }
+}
+
+function previewQuestion(question: Question) {
+  previewingQuestion.value = question
+  isPreviewModalOpen.value = true
 }
 
 function requestDelete(question: Question) {
@@ -92,6 +112,7 @@ async function confirmDelete() {
 }
 
 watch([search, type, categoryId], () => {
+  resetPage()
   void loadQuestions()
 })
 await loadQuestions()
@@ -130,6 +151,7 @@ await loadQuestions()
             { label: 'Semua jenis', value: undefined },
             { label: 'Pilihan tunggal', value: 'SINGLE' },
             { label: 'Pilihan ganda', value: 'MULTIPLE' },
+            { label: 'Mencocokkan', value: 'MATCHING' },
             { label: 'Benar atau Salah', value: 'TRUE_FALSE' },
           ]"
           placeholder="Semua jenis"
@@ -202,6 +224,7 @@ await loadQuestions()
           </div>
           <UDropdownMenu
             :items="[[
+              { label: 'Pratinjau', icon: 'i-lucide-eye', onSelect: () => previewQuestion(question) },
               { label: 'Ubah', icon: 'i-lucide-pencil', to: `/teacher/questions/${question.id}/edit` },
               { label: 'Hapus', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => requestDelete(question) },
             ]]"
@@ -215,7 +238,7 @@ await loadQuestions()
           </UDropdownMenu>
         </div>
         <div class="mt-auto flex items-center justify-between text-sm text-indigo-200">
-          <span>{{ question.options.length }} {{ question.type === 'TRUE_FALSE' ? 'pernyataan' : 'opsi' }}</span>
+          <span>{{ question.points }} poin maksimal</span>
           <NuxtLink
             :to="`/teacher/questions/${question.id}/edit`"
             class="font-medium text-cyan-200 hover:text-white"
@@ -225,6 +248,53 @@ await loadQuestions()
         </div>
       </AppCard>
     </div>
+
+    <UModal
+      v-model:open="isPreviewModalOpen"
+      title="Pratinjau soal"
+      :ui="{ content: 'bg-translucent' }"
+    >
+      <template #body>
+        <div
+          v-if="previewingQuestion"
+          class="space-y-5"
+        >
+          <div class="flex flex-wrap gap-2 text-xs text-indigo-200">
+            <span class="rounded-full bg-indigo-400/20 px-2 py-1">
+              {{ typeLabel(previewingQuestion.type) }}
+            </span>
+            <span class="rounded-full bg-white/10 px-2 py-1">
+              {{ categoryName(previewingQuestion.categoryId) }}
+            </span>
+            <span class="rounded-full bg-white/10 px-2 py-1">
+              {{ previewingQuestion.points }} poin
+            </span>
+          </div>
+          <p class="whitespace-pre-wrap text-white">
+            {{ previewingQuestion.bodyText }}
+          </p>
+          <div class="space-y-2">
+            <p class="text-sm font-medium text-indigo-200">
+              Pilihan jawaban
+            </p>
+            <ul class="list-inside list-disc space-y-1 text-white">
+              <li
+                v-for="(option, index) in previewingQuestion.options"
+                :key="`${option.text}-${index}`"
+              >
+                {{ option.text }}
+              </li>
+            </ul>
+          </div>
+          <p
+            v-if="previewingQuestion.explanation"
+            class="rounded-lg bg-white/5 p-3 text-sm text-indigo-100"
+          >
+            {{ previewingQuestion.explanation }}
+          </p>
+        </div>
+      </template>
+    </UModal>
 
     <UModal
       v-model:open="isDeleteModalOpen"
@@ -252,5 +322,17 @@ await loadQuestions()
         </UButton>
       </template>
     </UModal>
+
+    <div
+      v-if="!isLoading && questions.length > 0 && pagination.totalPages > 1"
+      class="flex justify-center"
+    >
+      <UPagination
+        v-model:page="pagination.page"
+        :total="pagination.total"
+        :items-per-page="pagination.pageSize"
+        @update:page="updatePage"
+      />
+    </div>
   </section>
 </template>
