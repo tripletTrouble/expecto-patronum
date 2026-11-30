@@ -46,7 +46,8 @@ function setForm(value: QuestionForm) {
 }
 
 watch(() => props.initialQuestion, (question) => {
-  setForm(question ? questionToForm(question) : createEmptyQuestion())
+  const questionForm = question ? questionToForm(question) : null
+  setForm(questionForm ?? createEmptyQuestion())
 }, { immediate: true })
 
 function updateType(value: string) {

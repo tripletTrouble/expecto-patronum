@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { isEditableQuestionType } from '../../../components/teacher/questions/question-editor-utils'
+
 definePageMeta({ layout: 'dashboard' })
 useHead({ title: 'Bank soal - Expecto Patronum' })
 
@@ -53,7 +55,7 @@ async function loadQuestions() {
       }),
       useRequestFetch()<CategoryResponse>('/api/teacher/categories'),
     ])
-    questions.value = questionResponse.data
+    questions.value = questionResponse.data.filter(question => isEditableQuestionType(question.type))
     categories.value = categoryResponse.data
   }
   catch (error: unknown) {

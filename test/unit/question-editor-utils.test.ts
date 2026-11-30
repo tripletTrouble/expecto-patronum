@@ -2,11 +2,20 @@ import { describe, expect, it } from 'vitest'
 
 import {
   createEmptyQuestion,
+  isEditableQuestionType,
+  questionToForm,
   switchQuestionType,
   validateQuestionForm,
 } from '../../app/components/teacher/questions/question-editor-utils'
 
 describe('teacher question editor utilities', () => {
+  it('only treats supported question types as editable', () => {
+    expect(isEditableQuestionType('SINGLE')).toBe(true)
+    expect(isEditableQuestionType('MULTIPLE')).toBe(true)
+    expect(isEditableQuestionType('TRUE_FALSE')).toBe(false)
+    expect(questionToForm({ id: 'question-1', categoryId: 'category-1', type: 'MATCHING', body: '<p>Pasangkan</p>', explanation: null, options: [] })).toBeNull()
+  })
+
   it('creates a single-answer question with one selected option', () => {
     const form = createEmptyQuestion('SINGLE', 'ckz5h0p8x0000s0m4b3q7r2k1')
 

@@ -35,6 +35,10 @@ export type QuestionFieldErrors = {
 
 export const DEFAULT_OPTION_COUNT = 2
 
+export function isEditableQuestionType(type: string): type is EditableQuestionType {
+  return type === 'SINGLE' || type === 'MULTIPLE'
+}
+
 export function createEmptyQuestion(type: EditableQuestionType = 'SINGLE', categoryId = ''): QuestionForm {
   return {
     categoryId,
@@ -48,8 +52,9 @@ export function createEmptyQuestion(type: EditableQuestionType = 'SINGLE', categ
   }
 }
 
-export function questionToForm(question: SavedQuestion): QuestionForm {
-  const type = question.type === 'MULTIPLE' ? 'MULTIPLE' : 'SINGLE'
+export function questionToForm(question: SavedQuestion): QuestionForm | null {
+  if (!isEditableQuestionType(question.type)) return null
+  const type = question.type
   return {
     categoryId: question.categoryId,
     type,

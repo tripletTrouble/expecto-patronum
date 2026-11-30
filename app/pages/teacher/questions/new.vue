@@ -21,7 +21,7 @@ function errorMessageFrom(error: unknown, fallback: string) {
 
 async function loadCategories() {
   try {
-    categories.value = (await useRequestFetch()<CategoryResponse>('/api/teacher/categories', { query: { pageSize: 100 } })).data
+    categories.value = (await useRequestFetch()<CategoryResponse>('/api/teacher/categories')).data
   }
   catch (error: unknown) {
     errorMessage.value = errorMessageFrom(error, 'Kategori belum dapat dimuat. Silakan coba lagi.')

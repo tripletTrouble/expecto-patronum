@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import QuestionEditor from '../../../../components/teacher/questions/QuestionEditor.vue'
+import { isEditableQuestionType } from '../../../../components/teacher/questions/question-editor-utils'
 import type { QuestionForm, SavedQuestion } from '../../../../components/teacher/questions/question-editor-utils'
 
 definePageMeta({ layout: 'dashboard' })
@@ -26,8 +27,12 @@ async function loadQuestion() {
   try {
     const [loadedQuestion, categoryResponse] = await Promise.all([
       useRequestFetch()<SavedQuestion>(`/api/teacher/questions/${questionId}`),
-      useRequestFetch()<CategoryResponse>('/api/teacher/categories', { query: { pageSize: 100 } }),
+      useRequestFetch()<CategoryResponse>('/api/teacher/categories'),
     ])
+    if (!isEditableQuestionType(loadedQuestion.type)) {
+      errorMessage.value = 'Jenis soal ini belum dapat diubah melalui editor ini.'
+      return
+    }
     question.value = loadedQuestion
     categories.value = categoryResponse.data
   }
