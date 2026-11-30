@@ -13,7 +13,52 @@ describe('teacher question editor utilities', () => {
     expect(isEditableQuestionType('SINGLE')).toBe(true)
     expect(isEditableQuestionType('MULTIPLE')).toBe(true)
     expect(isEditableQuestionType('TRUE_FALSE')).toBe(true)
-    expect(questionToForm({ id: 'question-1', categoryId: 'category-1', type: 'MATCHING', body: '<p>Pasangkan</p>', explanation: null, options: [] })).toBeNull()
+    expect(isEditableQuestionType('MATCHING')).toBe(true)
+    expect(isEditableQuestionType('UNKNOWN')).toBe(false)
+  })
+
+  it('creates a matching question with two keyed pairs', () => {
+    const form = createEmptyQuestion('MATCHING')
+
+    expect(form.options).toEqual([
+      { text: '', isCorrect: false, side: 'LEFT', matchKey: '1' },
+      { text: '', isCorrect: false, side: 'RIGHT', matchKey: '1' },
+      { text: '', isCorrect: false, side: 'LEFT', matchKey: '2' },
+      { text: '', isCorrect: false, side: 'RIGHT', matchKey: '2' },
+    ])
+  })
+
+  it('loads matching pairs with formatting and shared keys', () => {
+    const form = questionToForm({
+      id: 'question-1',
+      categoryId: 'category-1',
+      type: 'MATCHING',
+      body: '<p>Pasangkan</p>',
+      explanation: null,
+      options: [
+        { id: 'option-1', text: '<strong>Satu</strong>', isCorrect: false, side: 'LEFT', matchKey: 'alpha' },
+        { id: 'option-2', text: '<em>One</em>', isCorrect: false, side: 'RIGHT', matchKey: 'alpha' },
+      ],
+    })
+
+    expect(form?.options).toEqual([
+      { text: '<strong>Satu</strong>', isCorrect: false, side: 'LEFT', matchKey: 'alpha' },
+      { text: '<em>One</em>', isCorrect: false, side: 'RIGHT', matchKey: 'alpha' },
+    ])
+  })
+
+  it('validates empty matching pair text inline through the shared schema', () => {
+    const form = createEmptyQuestion('MATCHING', 'ckz5h0p8x0000s0m4b3q7r2k1')
+    form.body = '<p>Pasangkan</p>'
+    form.options[0]!.text = '<p>Kiri</p>'
+    form.options[1]!.text = ''
+    form.options[2]!.text = '<p>Kiri dua</p>'
+    form.options[3]!.text = '<p>Kanan dua</p>'
+
+    const result = validateQuestionForm(form)
+
+    expect(result.success).toBe(false)
+    if (!result.success) expect(result.errors.option[1]).toBe('Teks opsi wajib diisi')
   })
 
   it('creates a true/false question with two unselected statements', () => {

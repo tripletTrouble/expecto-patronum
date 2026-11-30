@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 import CompactRichTextEditor from '../../editor/CompactRichTextEditor.vue'
 import RichTextEditor from '../../editor/RichTextEditor.vue'
@@ -51,17 +51,37 @@ watch(() => props.initialQuestion, (question) => {
 }, { immediate: true })
 
 function updateType(value: string) {
-  if (value !== 'SINGLE' && value !== 'MULTIPLE' && value !== 'TRUE_FALSE') return
+  if (value !== 'SINGLE' && value !== 'MULTIPLE' && value !== 'MATCHING' && value !== 'TRUE_FALSE') return
   setForm(switchQuestionType(form, value as EditableQuestionType))
 }
 
 function addOption() {
+  if (form.type === 'MATCHING') {
+    addMatchingPair()
+    return
+  }
   if (form.type === 'TRUE_FALSE' && form.options.length >= 8) return
   form.options.push({ text: '', isCorrect: form.type === 'SINGLE' && form.options.length === 0 })
 }
 
+function addMatchingPair() {
+  const usedKeys = new Set(form.options.map(option => option.matchKey).filter((key): key is string => Boolean(key)))
+  let nextKey = form.options.length / 2 + 1
+  while (usedKeys.has(String(nextKey))) nextKey += 1
+  const matchKey = String(nextKey)
+  form.options.push(
+    { text: '', isCorrect: false, side: 'LEFT', matchKey },
+    { text: '', isCorrect: false, side: 'RIGHT', matchKey },
+  )
+}
+
 function removeOption(index: number) {
-  const minimumOptions = form.type === 'TRUE_FALSE' ? 2 : 2
+  if (form.type === 'MATCHING') {
+    if (form.options.filter(option => option.side === 'LEFT').length <= 2) return
+    form.options.splice(index * 2, 2)
+    return
+  }
+  const minimumOptions = 2
   if (form.options.length <= minimumOptions) return
   const wasCorrect = form.options[index]?.isCorrect
   form.options.splice(index, 1)
@@ -69,6 +89,10 @@ function removeOption(index: number) {
     form.options[0].isCorrect = true
   }
 }
+
+const matchingPairs = computed(() => form.options
+  .filter(option => option.side === 'LEFT')
+  .map((left, index) => ({ left, right: form.options.find(option => option.side === 'RIGHT' && option.matchKey === left.matchKey), index })))
 
 function setTrueFalse(index: number, value: boolean) {
   if (form.type === 'TRUE_FALSE' && form.options[index]) form.options[index].isCorrect = value
@@ -123,6 +147,7 @@ function submit() {
           :items="[
             { label: 'Pilihan tunggal', value: 'SINGLE' },
             { label: 'Pilihan ganda', value: 'MULTIPLE' },
+            { label: 'Mencocokkan', value: 'MATCHING' },
             { label: 'Benar atau Salah', value: 'TRUE_FALSE' },
           ]"
           class="w-full"
@@ -171,17 +196,17 @@ function submit() {
 
     <fieldset class="space-y-3">
       <legend class="mb-1 block text-sm font-medium text-white">
-        {{ form.type === 'TRUE_FALSE' ? 'Pernyataan' : 'Opsi jawaban' }}
+        {{ form.type === 'TRUE_FALSE' ? 'Pernyataan' : form.type === 'MATCHING' ? 'Pasangan' : 'Opsi jawaban' }}
       </legend>
       <p class="text-sm text-indigo-200">
-        {{ form.type === 'TRUE_FALSE' ? 'Tentukan apakah setiap pernyataan benar atau salah.' : form.type === 'SINGLE' ? 'Pilih satu jawaban yang benar.' : 'Pilih semua jawaban yang benar.' }}
+        {{ form.type === 'TRUE_FALSE' ? 'Tentukan apakah setiap pernyataan benar atau salah.' : form.type === 'MATCHING' ? 'Masukkan item kiri dan pasangan kanannya.' : form.type === 'SINGLE' ? 'Pilih satu jawaban yang benar.' : 'Pilih semua jawaban yang benar.' }}
       </p>
       <p
-        v-if="form.type === 'TRUE_FALSE'"
+        v-if="form.type === 'TRUE_FALSE' || form.type === 'MATCHING'"
         class="text-sm font-medium text-cyan-200"
         aria-live="polite"
       >
-        Skor maksimal: {{ form.options.length }}
+        Skor maksimal: {{ form.type === 'MATCHING' ? matchingPairs.length : form.options.length }}
       </p>
       <p
         v-if="errors.options"
@@ -190,7 +215,65 @@ function submit() {
       >
         {{ errors.options }}
       </p>
-      <div class="space-y-3">
+      <div
+        v-if="form.type === 'MATCHING'"
+        class="space-y-3"
+      >
+        <div
+          v-for="pair in matchingPairs"
+          :key="pair.left.matchKey"
+          class="rounded-xl border border-white/16 bg-white/5 p-3"
+        >
+          <div class="grid gap-3 md:grid-cols-2">
+            <div>
+              <p class="mb-1 text-xs font-medium uppercase tracking-wide text-indigo-200">
+                Kiri {{ pair.index + 1 }}
+              </p>
+              <CompactRichTextEditor
+                v-model="pair.left.text"
+                placeholder="Tulis item kiri..."
+              />
+              <p
+                v-if="errors.option[pair.index * 2]"
+                class="mt-1 text-sm text-red-300"
+                role="alert"
+              >
+                {{ errors.option[pair.index * 2] }}
+              </p>
+            </div>
+            <div>
+              <p class="mb-1 text-xs font-medium uppercase tracking-wide text-indigo-200">
+                Kanan {{ pair.index + 1 }}
+              </p>
+              <CompactRichTextEditor
+                v-if="pair.right"
+                v-model="pair.right.text"
+                placeholder="Tulis pasangan kanan..."
+              />
+              <p
+                v-if="errors.option[pair.index * 2 + 1]"
+                class="mt-1 text-sm text-red-300"
+                role="alert"
+              >
+                {{ errors.option[pair.index * 2 + 1] }}
+              </p>
+            </div>
+          </div>
+          <UButton
+            class="mt-3"
+            icon="i-lucide-trash-2"
+            color="error"
+            variant="ghost"
+            :disabled="matchingPairs.length <= 2"
+            :aria-label="`Hapus pasangan ${pair.index + 1}`"
+            @click="removeOption(pair.index)"
+          />
+        </div>
+      </div>
+      <div
+        v-else
+        class="space-y-3"
+      >
         <div
           v-for="(option, index) in form.options"
           :key="index"
@@ -266,7 +349,7 @@ function submit() {
         :disabled="form.type === 'TRUE_FALSE' && form.options.length >= 8"
         @click="addOption"
       >
-        {{ form.type === 'TRUE_FALSE' ? 'Tambah pernyataan' : 'Tambah opsi' }}
+        {{ form.type === 'TRUE_FALSE' ? 'Tambah pernyataan' : form.type === 'MATCHING' ? 'Tambah pasangan' : 'Tambah opsi' }}
       </UButton>
     </fieldset>
 
