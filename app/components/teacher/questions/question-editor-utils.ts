@@ -1,6 +1,6 @@
 import { questionSchema, sanitizeQuestion, toPlainText } from '#shared/question-validation'
 
-export type EditableQuestionType = 'SINGLE' | 'MULTIPLE'
+export type EditableQuestionType = 'SINGLE' | 'MULTIPLE' | 'TRUE_FALSE'
 
 export type QuestionOptionInput = {
   text: string
@@ -36,16 +36,17 @@ export type QuestionFieldErrors = {
 export const DEFAULT_OPTION_COUNT = 2
 
 export function isEditableQuestionType(type: string): type is EditableQuestionType {
-  return type === 'SINGLE' || type === 'MULTIPLE'
+  return type === 'SINGLE' || type === 'MULTIPLE' || type === 'TRUE_FALSE'
 }
 
 export function createEmptyQuestion(type: EditableQuestionType = 'SINGLE', categoryId = ''): QuestionForm {
+  const optionCount = type === 'TRUE_FALSE' ? 2 : DEFAULT_OPTION_COUNT
   return {
     categoryId,
     type,
     body: '',
     explanation: '',
-    options: Array.from({ length: DEFAULT_OPTION_COUNT }, (_, index) => ({
+    options: Array.from({ length: optionCount }, (_, index) => ({
       text: '',
       isCorrect: type === 'SINGLE' ? index === 0 : false,
     })),

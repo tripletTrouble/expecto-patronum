@@ -15,7 +15,7 @@ const categoryId = 'clxxxxxxxxxxxxxxxxxxxxxxxx'
 function single(overrides: Record<string, unknown> = {}) {
   return {
     categoryId,
-    type: 'SINGLE',
+    type: 'SINGLE' as const,
     body: '<p>Pilih jawaban yang benar</p>',
     options: [
       { text: '<strong>A</strong>', isCorrect: true },
@@ -44,7 +44,7 @@ describe('question schema', () => {
   it.each([
     ['SINGLE', single()],
     ['MULTIPLE', { ...single(), type: 'MULTIPLE', options: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: true }] }],
-    ['TRUE_FALSE', { ...single(), type: 'TRUE_FALSE', options: [{ text: 'Pernyataan 1', isCorrect: true }] }],
+    ['TRUE_FALSE', { ...single(), type: 'TRUE_FALSE', options: [{ text: 'Pernyataan 1', isCorrect: true }, { text: 'Pernyataan 2', isCorrect: false }] }],
     ['MATCHING', matching()],
   ])('accepts a valid %s question', (_, input) => {
     expect(questionSchema.safeParse(input).success).toBe(true)
@@ -82,12 +82,13 @@ describe('question schema', () => {
     expect(questionSchema.safeParse({ ...base, options: [{ text: 'A', isCorrect: false }, { text: 'B', isCorrect: false }] }).success).toBe(false)
   })
 
-  it('allows any number of true/false statements but rejects empty and duplicate text', () => {
+  it('allows two to eight true/false statements but rejects empty and duplicate text', () => {
     const base = { ...single(), type: 'TRUE_FALSE' }
     expect(questionSchema.safeParse({ ...base, options: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: true }] }).success).toBe(true)
     expect(questionSchema.safeParse({ ...base, options: [{ text: 'A', isCorrect: true }, { text: ' a ', isCorrect: false }] }).success).toBe(false)
-    expect(questionSchema.safeParse({ ...base, options: [{ text: '', isCorrect: true }] }).success).toBe(false)
-    expect(questionSchema.safeParse({ ...base, options: [] }).success).toBe(false)
+    expect(questionSchema.safeParse({ ...base, options: [{ text: '', isCorrect: true }, { text: 'B', isCorrect: false }] }).success).toBe(false)
+    expect(questionSchema.safeParse({ ...base, options: [{ text: 'A', isCorrect: true }] }).success).toBe(false)
+    expect(questionSchema.safeParse({ ...base, options: Array.from({ length: 9 }, (_, index) => ({ text: `Pernyataan ${index}`, isCorrect: index % 2 === 0 })) }).success).toBe(false)
   })
 
   it('enforces at least two matching pairs and one partner per left item', () => {

@@ -122,7 +122,8 @@ const trueFalseSchema = z.object({
   type: z.literal('TRUE_FALSE'),
   body: nonEmptyRichText,
   options: z.array(z.object({ text: nonEmptyOptionText, isCorrect: z.boolean() }).strict())
-    .min(1, 'Soal benar atau salah harus memiliki minimal 1 pernyataan')
+    .min(2, 'Soal benar atau salah harus memiliki minimal 2 pernyataan')
+    .max(8, 'Soal benar atau salah harus memiliki maksimal 8 pernyataan')
     .superRefine((options, context) => {
       const normalized = options.map(option => toPlainText(option.text).toLocaleLowerCase())
       if (new Set(normalized).size !== normalized.length) {
