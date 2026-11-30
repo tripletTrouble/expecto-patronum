@@ -42,7 +42,9 @@ function categoryName(id: string) {
 }
 
 function typeLabel(value: string) {
-  return value === 'MULTIPLE' ? 'Pilihan ganda' : 'Pilihan tunggal'
+  if (value === 'MULTIPLE') return 'Pilihan ganda'
+  if (value === 'TRUE_FALSE') return 'Benar atau Salah'
+  return 'Pilihan tunggal'
 }
 
 async function loadQuestions() {
@@ -128,6 +130,7 @@ await loadQuestions()
             { label: 'Semua jenis', value: undefined },
             { label: 'Pilihan tunggal', value: 'SINGLE' },
             { label: 'Pilihan ganda', value: 'MULTIPLE' },
+            { label: 'Benar atau Salah', value: 'TRUE_FALSE' },
           ]"
           placeholder="Semua jenis"
           aria-label="Filter jenis soal"
@@ -212,7 +215,7 @@ await loadQuestions()
           </UDropdownMenu>
         </div>
         <div class="mt-auto flex items-center justify-between text-sm text-indigo-200">
-          <span>{{ question.options.length }} opsi</span>
+          <span>{{ question.options.length }} {{ question.type === 'TRUE_FALSE' ? 'pernyataan' : 'opsi' }}</span>
           <NuxtLink
             :to="`/teacher/questions/${question.id}/edit`"
             class="font-medium text-cyan-200 hover:text-white"

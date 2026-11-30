@@ -51,21 +51,27 @@ watch(() => props.initialQuestion, (question) => {
 }, { immediate: true })
 
 function updateType(value: string) {
-  if (value !== 'SINGLE' && value !== 'MULTIPLE') return
+  if (value !== 'SINGLE' && value !== 'MULTIPLE' && value !== 'TRUE_FALSE') return
   setForm(switchQuestionType(form, value as EditableQuestionType))
 }
 
 function addOption() {
+  if (form.type === 'TRUE_FALSE' && form.options.length >= 8) return
   form.options.push({ text: '', isCorrect: form.type === 'SINGLE' && form.options.length === 0 })
 }
 
 function removeOption(index: number) {
-  if (form.options.length <= 2) return
+  const minimumOptions = form.type === 'TRUE_FALSE' ? 2 : 2
+  if (form.options.length <= minimumOptions) return
   const wasCorrect = form.options[index]?.isCorrect
   form.options.splice(index, 1)
   if (form.type === 'SINGLE' && wasCorrect && !form.options.some(option => option.isCorrect) && form.options[0]) {
     form.options[0].isCorrect = true
   }
+}
+
+function setTrueFalse(index: number, value: boolean) {
+  if (form.type === 'TRUE_FALSE' && form.options[index]) form.options[index].isCorrect = value
 }
 
 function setCorrect(index: number, checked: boolean) {
@@ -117,6 +123,7 @@ function submit() {
           :items="[
             { label: 'Pilihan tunggal', value: 'SINGLE' },
             { label: 'Pilihan ganda', value: 'MULTIPLE' },
+            { label: 'Benar atau Salah', value: 'TRUE_FALSE' },
           ]"
           class="w-full"
           @update:model-value="updateType"
@@ -164,10 +171,17 @@ function submit() {
 
     <fieldset class="space-y-3">
       <legend class="mb-1 block text-sm font-medium text-white">
-        Opsi jawaban
+        {{ form.type === 'TRUE_FALSE' ? 'Pernyataan' : 'Opsi jawaban' }}
       </legend>
       <p class="text-sm text-indigo-200">
-        {{ form.type === 'SINGLE' ? 'Pilih satu jawaban yang benar.' : 'Pilih semua jawaban yang benar.' }}
+        {{ form.type === 'TRUE_FALSE' ? 'Tentukan apakah setiap pernyataan benar atau salah.' : form.type === 'SINGLE' ? 'Pilih satu jawaban yang benar.' : 'Pilih semua jawaban yang benar.' }}
+      </p>
+      <p
+        v-if="form.type === 'TRUE_FALSE'"
+        class="text-sm font-medium text-cyan-200"
+        aria-live="polite"
+      >
+        Skor maksimal: {{ form.options.length }}
       </p>
       <p
         v-if="errors.options"
@@ -183,7 +197,37 @@ function submit() {
           class="rounded-xl border border-white/16 bg-white/5 p-3"
         >
           <div class="flex items-start gap-3">
-            <label class="mt-3 flex shrink-0 cursor-pointer items-center gap-2 text-sm text-indigo-100">
+            <div
+              v-if="form.type === 'TRUE_FALSE'"
+              class="flex shrink-0 rounded-lg border border-white/15 p-1"
+              role="group"
+              :aria-label="`Nilai pernyataan ${index + 1}`"
+            >
+              <UButton
+                type="button"
+                size="sm"
+                :color="option.isCorrect ? 'success' : 'neutral'"
+                :variant="option.isCorrect ? 'solid' : 'ghost'"
+                :aria-pressed="option.isCorrect"
+                @click="setTrueFalse(index, true)"
+              >
+                Benar
+              </UButton>
+              <UButton
+                type="button"
+                size="sm"
+                :color="!option.isCorrect ? 'error' : 'neutral'"
+                :variant="!option.isCorrect ? 'solid' : 'ghost'"
+                :aria-pressed="!option.isCorrect"
+                @click="setTrueFalse(index, false)"
+              >
+                Salah
+              </UButton>
+            </div>
+            <label
+              v-else
+              class="mt-3 flex shrink-0 cursor-pointer items-center gap-2 text-sm text-indigo-100"
+            >
               <input
                 :name="form.type === 'SINGLE' ? 'correct-option' : `correct-option-${index}`"
                 :type="form.type === 'SINGLE' ? 'radio' : 'checkbox'"
@@ -208,7 +252,7 @@ function submit() {
               color="error"
               variant="ghost"
               :disabled="form.options.length <= 2"
-              :aria-label="`Hapus opsi ${index + 1}`"
+              :aria-label="`Hapus ${form.type === 'TRUE_FALSE' ? 'pernyataan' : 'opsi'} ${index + 1}`"
               @click="removeOption(index)"
             />
           </div>
@@ -219,9 +263,10 @@ function submit() {
         icon="i-lucide-plus"
         color="neutral"
         variant="soft"
+        :disabled="form.type === 'TRUE_FALSE' && form.options.length >= 8"
         @click="addOption"
       >
-        Tambah opsi
+        {{ form.type === 'TRUE_FALSE' ? 'Tambah pernyataan' : 'Tambah opsi' }}
       </UButton>
     </fieldset>
 
