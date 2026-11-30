@@ -34,6 +34,7 @@ const previewingQuestion = ref<Question | null>(null)
 const isDeleteModalOpen = ref(false)
 const isPreviewModalOpen = ref(false)
 const isDeleting = ref(false)
+let requestGeneration = 0
 
 function errorMessageFrom(error: unknown, fallback: string) {
   if (error && typeof error === 'object' && 'data' in error)
@@ -62,24 +63,34 @@ function updatePage(page: number) {
 }
 
 async function loadQuestions() {
+  const generation = ++requestGeneration
   isLoading.value = true
   errorMessage.value = ''
+  const page = pagination.value.page
+  const query = {
+    search: search.value.trim() || undefined,
+    type: type.value,
+    categoryId: categoryId.value,
+    page,
+    pageSize: pagination.value.pageSize,
+  }
   try {
     const [questionResponse, categoryResponse] = await Promise.all([
-      useRequestFetch()<QuestionResponse>('/api/teacher/questions', {
-        query: { search: search.value.trim() || undefined, type: type.value, categoryId: categoryId.value, page: pagination.value.page, pageSize: pagination.value.pageSize },
-      }),
+      useRequestFetch()<QuestionResponse>('/api/teacher/questions', { query }),
       useRequestFetch()<CategoryResponse>('/api/teacher/categories'),
     ])
+    if (generation !== requestGeneration) return
     questions.value = questionResponse.data.filter(question => isEditableQuestionType(question.type))
     pagination.value = questionResponse.pagination
     categories.value = categoryResponse.data
   }
   catch (error: unknown) {
-    errorMessage.value = errorMessageFrom(error, 'Bank soal belum dapat dimuat. Silakan coba lagi.')
+    if (generation === requestGeneration) {
+      errorMessage.value = errorMessageFrom(error, 'Bank soal belum dapat dimuat. Silakan coba lagi.')
+    }
   }
   finally {
-    isLoading.value = false
+    if (generation === requestGeneration) isLoading.value = false
   }
 }
 
@@ -102,6 +113,10 @@ async function confirmDelete() {
     isDeleteModalOpen.value = false
     deletingQuestion.value = null
     await loadQuestions()
+    if (pagination.value.totalPages > 0 && pagination.value.page > pagination.value.totalPages) {
+      pagination.value.page = pagination.value.totalPages
+      await loadQuestions()
+    }
   }
   catch (error: unknown) {
     errorMessage.value = errorMessageFrom(error, 'Soal belum dapat dihapus. Silakan coba lagi.')
