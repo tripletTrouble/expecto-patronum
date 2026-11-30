@@ -1,10 +1,12 @@
 import { questionSchema, sanitizeQuestion, toPlainText } from '#shared/question-validation'
 
-export type EditableQuestionType = 'SINGLE' | 'MULTIPLE' | 'TRUE_FALSE'
+export type EditableQuestionType = 'SINGLE' | 'MULTIPLE' | 'MATCHING' | 'TRUE_FALSE'
 
 export type QuestionOptionInput = {
   text: string
   isCorrect: boolean
+  side?: 'LEFT' | 'RIGHT'
+  matchKey?: string
 }
 
 export type QuestionForm = {
@@ -21,7 +23,7 @@ export type SavedQuestion = {
   type: string
   body: string
   explanation: string | null
-  options: Array<{ id: string, text: string, isCorrect: boolean }>
+  options: Array<{ id: string, text: string, isCorrect: boolean, side?: string | null, matchKey?: string | null }>
 }
 
 export type QuestionFieldErrors = {
@@ -36,21 +38,21 @@ export type QuestionFieldErrors = {
 export const DEFAULT_OPTION_COUNT = 2
 
 export function isEditableQuestionType(type: string): type is EditableQuestionType {
-  return type === 'SINGLE' || type === 'MULTIPLE' || type === 'TRUE_FALSE'
+  return type === 'SINGLE' || type === 'MULTIPLE' || type === 'MATCHING' || type === 'TRUE_FALSE'
 }
 
 export function createEmptyQuestion(type: EditableQuestionType = 'SINGLE', categoryId = ''): QuestionForm {
-  const optionCount = type === 'TRUE_FALSE' ? 2 : DEFAULT_OPTION_COUNT
-  return {
-    categoryId,
-    type,
-    body: '',
-    explanation: '',
-    options: Array.from({ length: optionCount }, (_, index) => ({
-      text: '',
-      isCorrect: type === 'SINGLE' ? index === 0 : false,
-    })),
-  }
+  const options = type === 'MATCHING'
+    ? Array.from({ length: DEFAULT_OPTION_COUNT }, (_, index) => [
+        { text: '', isCorrect: false, side: 'LEFT' as const, matchKey: String(index + 1) },
+        { text: '', isCorrect: false, side: 'RIGHT' as const, matchKey: String(index + 1) },
+      ]).flat()
+    : Array.from({ length: type === 'TRUE_FALSE' ? 2 : DEFAULT_OPTION_COUNT }, (_, index) => ({
+        text: '',
+        isCorrect: type === 'SINGLE' && index === 0,
+      }))
+
+  return { categoryId, type, body: '', explanation: '', options }
 }
 
 export function questionToForm(question: SavedQuestion): QuestionForm | null {
@@ -61,27 +63,34 @@ export function questionToForm(question: SavedQuestion): QuestionForm | null {
     type,
     body: question.body,
     explanation: question.explanation ?? '',
-    options: question.options.map(option => ({ text: option.text, isCorrect: option.isCorrect })),
+    options: question.options.map(option => ({
+      text: option.text,
+      isCorrect: option.isCorrect,
+      ...(type === 'MATCHING' && option.side && option.matchKey
+        ? { side: option.side as 'LEFT' | 'RIGHT', matchKey: option.matchKey }
+        : {}),
+    })),
   }
 }
 
 export function switchQuestionType(form: QuestionForm, type: EditableQuestionType): QuestionForm {
   if (form.type === type) return form
+  if (type === 'MATCHING') return { ...form, type, options: createEmptyQuestion('MATCHING').options }
 
   const options = form.options.map((option, index) => ({
-    ...option,
+    text: option.text,
     isCorrect: type === 'SINGLE' ? index === form.options.findIndex(candidate => candidate.isCorrect) : option.isCorrect,
   }))
 
-  if (type === 'SINGLE' && !options.some(option => option.isCorrect) && options[0]) {
-    options[0].isCorrect = true
-  }
-
+  if (type === 'SINGLE' && !options.some(option => option.isCorrect) && options[0]) options[0].isCorrect = true
   return { ...form, type, options }
 }
 
 export function validateQuestionForm(form: QuestionForm) {
-  const result = questionSchema.safeParse(form)
+  const input = form.type === 'MATCHING'
+    ? form
+    : { ...form, options: form.options.map(({ text, isCorrect }) => ({ text, isCorrect })) }
+  const result = questionSchema.safeParse(input)
   if (result.success) {
     const sanitized = sanitizeQuestion(result.data)
     return {
@@ -91,7 +100,11 @@ export function validateQuestionForm(form: QuestionForm) {
         type: form.type,
         body: sanitized.body,
         explanation: sanitized.explanation ?? '',
-        options: sanitized.options.map(option => ({ text: option.text, isCorrect: option.isCorrect ?? false })),
+        options: sanitized.options.map(option => ({
+          text: option.text,
+          isCorrect: option.isCorrect ?? false,
+          ...('side' in option ? { side: option.side, matchKey: option.matchKey } : {}),
+        })),
       },
       errors: emptyFieldErrors(),
     }
