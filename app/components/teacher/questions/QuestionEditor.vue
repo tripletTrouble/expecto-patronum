@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 
 import CompactRichTextEditor from '../../editor/CompactRichTextEditor.vue'
 import RichTextEditor from '../../editor/RichTextEditor.vue'
+import QuestionPreview from './QuestionPreview.vue'
 import {
   createEmptyQuestion,
   emptyFieldErrors,
@@ -35,6 +36,7 @@ const emit = defineEmits<{
 
 const form = reactive<QuestionForm>(createEmptyQuestion())
 const errors = ref<QuestionFieldErrors>(emptyFieldErrors())
+const isPreviewOpen = ref(false)
 
 function setForm(value: QuestionForm) {
   form.categoryId = value.categoryId
@@ -364,6 +366,16 @@ function submit() {
         Batal
       </UButton>
       <UButton
+        type="button"
+        color="neutral"
+        variant="soft"
+        icon="i-lucide-eye"
+        :disabled="submitting"
+        @click="isPreviewOpen = true"
+      >
+        Pratinjau
+      </UButton>
+      <UButton
         type="submit"
         :loading="submitting"
       >
@@ -371,4 +383,17 @@ function submit() {
       </UButton>
     </div>
   </form>
+
+  <UModal
+    v-model:open="isPreviewOpen"
+    title="Pratinjau soal"
+    :ui="{ content: 'bg-translucent' }"
+  >
+    <template #body>
+      <QuestionPreview
+        :question="form"
+        teacher-mode
+      />
+    </template>
+  </UModal>
 </template>

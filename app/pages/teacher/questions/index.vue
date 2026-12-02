@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import QuestionPreview from '../../../components/teacher/questions/QuestionPreview.vue'
 import { isEditableQuestionType } from '../../../components/teacher/questions/question-editor-utils'
 
 definePageMeta({ layout: 'dashboard' })
@@ -9,6 +10,7 @@ type Question = {
   id: string
   categoryId: string
   type: 'SINGLE' | 'MULTIPLE' | 'MATCHING' | 'TRUE_FALSE'
+  body: string
   bodyText: string
   points: number
   explanation: string | null
@@ -285,28 +287,10 @@ await loadQuestions()
               {{ previewingQuestion.points }} poin
             </span>
           </div>
-          <p class="whitespace-pre-wrap text-white">
-            {{ previewingQuestion.bodyText }}
-          </p>
-          <div class="space-y-2">
-            <p class="text-sm font-medium text-indigo-200">
-              Pilihan jawaban
-            </p>
-            <ul class="list-inside list-disc space-y-1 text-white">
-              <li
-                v-for="(option, index) in previewingQuestion.options"
-                :key="`${option.text}-${index}`"
-              >
-                {{ option.text }}
-              </li>
-            </ul>
-          </div>
-          <p
-            v-if="previewingQuestion.explanation"
-            class="rounded-lg bg-white/5 p-3 text-sm text-indigo-100"
-          >
-            {{ previewingQuestion.explanation }}
-          </p>
+          <QuestionPreview
+            :question="previewingQuestion"
+            teacher-mode
+          />
         </div>
       </template>
     </UModal>
