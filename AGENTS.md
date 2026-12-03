@@ -76,6 +76,7 @@ Most bad changes come from confident guesses. Before you write or claim anything
 
 - Rate-limit login, registration and guest attempt creation.
 - Limit request body sizes and list sizes (use pagination for list endpoints).
+- Supabase storage uses the free-plan limits of 1 GB of files and 5 GB of egress per month; production usage must account for these limits.
 
 ---
 

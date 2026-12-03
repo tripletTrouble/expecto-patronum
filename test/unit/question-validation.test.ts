@@ -151,9 +151,10 @@ describe('question sanitizer', () => {
     expect(configured.body('<mark>ditandai</mark><strong>dihapus</strong>')).toBe('<mark>ditandai</mark>')
   })
 
-  it('normalizes plain text for emptiness and duplicate checks', () => {
+  it('normalizes plain text and accepts an image as content', () => {
     expect(toPlainText('<p>  A&nbsp; B </p><br> C')).toBe('A B C')
     expect(toPlainText('<p>&nbsp;</p>')).toBe('')
+    expect(questionSchema.safeParse(single({ body: '<img src="/api/media/abcdefghijklmnopqrstuvwxyz123456.webp" alt="gambar">' })).success).toBe(true)
   })
 
   it('returns sanitized body and bodyText, while ignoring no client points', () => {

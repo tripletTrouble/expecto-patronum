@@ -13,8 +13,14 @@ export default defineNuxtConfig({
   },
   css: ['~/assets/css/main.css'],
   runtimeConfig: {
+    storageDriver: process.env.STORAGE_DRIVER ?? 'local',
+    mediaDirectory: process.env.MEDIA_DIRECTORY ?? '.data/media',
+    supabaseUrl: process.env.SUPABASE_URL ?? '',
+    supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? '',
+    supabaseBucket: process.env.SUPABASE_STORAGE_BUCKET ?? 'media',
     public: {
       adminEmail: process.env.ADMIN_EMAIL,
+      mediaPublicUrlPrefix: process.env.MEDIA_PUBLIC_URL_PREFIX ?? '/api/media/',
     },
   },
   alias: {

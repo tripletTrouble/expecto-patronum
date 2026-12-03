@@ -17,6 +17,10 @@ export const rateLimitConfig = {
     email: { limit: 3, windowMs: 60 * 60 * 1000 },
     ip: { limit: 50, windowMs: 60 * 60 * 1000 },
   },
+  mediaUpload: {
+    email: { limit: 30, windowMs: 60 * 60 * 1000 },
+    ip: { limit: 100, windowMs: 60 * 60 * 1000 },
+  },
 } as const
 
 export type RateLimitAction = keyof typeof rateLimitConfig

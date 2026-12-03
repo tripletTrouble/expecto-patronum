@@ -1,5 +1,7 @@
 import { questionSchema, sanitizeQuestion } from '../../shared/question-validation'
 
+import { assertMediaOwnedByTeacher } from './media'
+import { getMediaPublicUrlPrefix } from './storage'
 import { prisma } from './prisma'
 
 export class QuestionValidationError extends Error {
@@ -19,5 +21,8 @@ export async function validateTeacherQuestion(teacherId: string, input: unknown)
   })
   if (!category) throw new QuestionValidationError('Kategori tidak ditemukan')
 
-  return sanitizeQuestion(parsed.data)
+  const sanitized = sanitizeQuestion(parsed.data, { mediaPublicUrlPrefix: getMediaPublicUrlPrefix() })
+  await assertMediaOwnedByTeacher(teacherId, sanitized.body)
+  for (const option of sanitized.options) await assertMediaOwnedByTeacher(teacherId, option.text)
+  return sanitized
 }
