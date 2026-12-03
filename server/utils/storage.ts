@@ -64,6 +64,7 @@ class SupabaseStorageDriver implements StorageDriver {
         'Authorization': `Bearer ${this.serviceRoleKey}`,
         'apikey': this.serviceRoleKey,
         'Content-Type': contentType,
+        'Cache-Control': 'public, max-age=31536000, immutable',
         'x-upsert': 'false',
       },
       body: new Uint8Array(buffer),

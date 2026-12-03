@@ -20,6 +20,27 @@ export const BODY_ALLOWED_TAGS = [
 ] as const
 
 export const INLINE_ALLOWED_TAGS = ['strong', 'b', 'em', 'i', 'u', 'sub', 'sup'] as const
+export const MEDIA_KEY_PATTERN = /^[A-Za-z0-9_-]{32}\.webp$/
+
+export function isValidMediaKey(key: string) {
+  return MEDIA_KEY_PATTERN.test(key)
+}
+
+function isAllowedMediaSource(source: string, mediaPublicUrlPrefix: string) {
+  if (!source.startsWith(mediaPublicUrlPrefix)) return false
+  try {
+    return isValidMediaKey(decodeURIComponent(source.slice(mediaPublicUrlPrefix.length)))
+  }
+  catch {
+    return false
+  }
+}
+
+function hasInvalidActiveMediaSource(html: string) {
+  const prefix = getDefaultMediaPublicUrlPrefix()
+  return [...html.matchAll(/<img\b[^>]*\bsrc=["']([^"']*)["'][^>]*>/gi)]
+    .some(match => match[1]?.startsWith(prefix) && !isAllowedMediaSource(match[1], prefix))
+}
 
 const baseSanitizerOptions: SanitizeHtmlOptions = {
   allowedAttributes: {},
@@ -48,8 +69,8 @@ function sanitizeContent(html: string, allowedTags: readonly string[], mediaPubl
     : sanitized
   if (!mediaPublicUrlPrefix) return content
   return content.replace(/<img\b[^>]*>/gi, (image) => {
-    const source = image.match(/\bsrc="([^"]*)"/i)?.[1]
-    return source?.startsWith(mediaPublicUrlPrefix) ? image : ''
+    const source = image.match(/\bsrc=["']([^"']*)["']/i)?.[1]
+    return source && isAllowedMediaSource(source, mediaPublicUrlPrefix) ? image : ''
   })
 }
 
@@ -97,10 +118,10 @@ function hasText(html: string) {
 const richText = z.string().max(QUESTION_BODY_MAX_LENGTH, 'Teks soal terlalu panjang')
 const optionText = z.string().max(QUESTION_OPTION_MAX_LENGTH, 'Teks opsi terlalu panjang')
 const nonEmptyRichText = richText
-  .refine(value => hasText(sanitizer.body(value)) || /<img\b/i.test(value), 'Isi soal wajib diisi')
+  .refine(value => !hasInvalidActiveMediaSource(value) && hasText(sanitizer.body(value)), 'Isi soal wajib diisi')
   .transform(value => sanitizer.body(value))
 const nonEmptyOptionText = optionText
-  .refine(value => hasText(sanitizer.option(value)) || /<img\b/i.test(value), 'Teks opsi wajib diisi')
+  .refine(value => !hasInvalidActiveMediaSource(value) && hasText(sanitizer.option(value)), 'Teks opsi wajib diisi')
   .transform(value => sanitizer.option(value))
 
 const commonQuestionFields = {

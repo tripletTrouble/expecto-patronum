@@ -56,8 +56,15 @@ export function extractMediaKeys(html: string) {
   for (const match of html.matchAll(pattern)) {
     const source = match[1]
     if (!source || !source.startsWith(prefix)) continue
-    const key = decodeURIComponent(source.slice(prefix.length))
-    if (isValidMediaKey(key)) keys.add(key)
+    let key: string
+    try {
+      key = decodeURIComponent(source.slice(prefix.length))
+    }
+    catch {
+      throw new MediaValidationError('URL gambar tidak valid')
+    }
+    if (!isValidMediaKey(key)) throw new MediaValidationError('URL gambar tidak valid')
+    keys.add(key)
   }
   return [...keys]
 }
