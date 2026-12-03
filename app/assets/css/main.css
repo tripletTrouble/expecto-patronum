@@ -97,26 +97,45 @@ body::before {
   overflow-x: auto;
 }
 
-.rich-text-editor__prose p {
-  margin: 0 0 0.5rem;
+.rich-text-editor__prose p,
+.rich-text-rendered p {
+  margin: 0 0 0.75rem;
 }
 
-.rich-text-editor__prose p:last-child {
+.rich-text-editor__prose p:last-child,
+.rich-text-rendered p:last-child {
   margin-bottom: 0;
 }
 
+.rich-text-rendered {
+  overflow-wrap: anywhere;
+  color: white;
+  line-height: 1.625;
+}
+
 .rich-text-editor__prose ul,
-.rich-text-editor__prose ol {
-  margin: 0.5rem 0;
+.rich-text-editor__prose ol,
+.rich-text-rendered ul,
+.rich-text-rendered ol {
+  margin: 0.75rem 0;
   padding-left: 1.5rem;
 }
 
-.rich-text-editor__prose ul {
+.rich-text-editor__prose ul,
+.rich-text-rendered ul {
   list-style: disc;
 }
 
-.rich-text-editor__prose ol {
+.rich-text-editor__prose ol,
+.rich-text-rendered ol {
   list-style: decimal;
+}
+
+.rich-text-editor__prose sub,
+.rich-text-editor__prose sup,
+.rich-text-rendered sub,
+.rich-text-rendered sup {
+  line-height: 0;
 }
 
 .rich-text-editor__prose.is-editor-empty::before {
