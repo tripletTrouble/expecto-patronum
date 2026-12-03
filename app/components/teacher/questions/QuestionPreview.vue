@@ -30,11 +30,12 @@ const sanitizedOptions = computed(() => props.question.options.map(option => ({
   ...option,
   text: sanitizer.option(option.text),
 })))
-const matchingPairs = computed(() => sanitizedOptions.value
-  .filter(option => option.side === 'LEFT')
+const matchingLeftOptions = computed(() => sanitizedOptions.value.filter(option => option.side === 'LEFT'))
+const matchingRightOptions = computed(() => sanitizedOptions.value.filter(option => option.side === 'RIGHT'))
+const matchingPairs = computed(() => matchingLeftOptions.value
   .map((left, index) => ({
     left,
-    right: sanitizedOptions.value.find(option => option.side === 'RIGHT' && option.matchKey === left.matchKey),
+    right: matchingRightOptions.value.find(option => option.matchKey === left.matchKey),
     index,
   })))
 
@@ -64,7 +65,10 @@ function answerLabel(option: PreviewOption) {
       <h2 class="text-sm font-medium text-indigo-200">
         Pasangkan jawaban
       </h2>
-      <div class="grid gap-3 sm:grid-cols-2">
+      <div
+        v-if="teacherMode"
+        class="grid gap-3 sm:grid-cols-2"
+      >
         <div
           v-for="pair in matchingPairs"
           :key="pair.left.matchKey ?? pair.index"
@@ -85,12 +89,44 @@ function answerLabel(option: PreviewOption) {
               v-html="pair.right.text"
             />
           </div>
-          <p
-            v-if="teacherMode"
-            class="mt-2 text-xs font-medium text-emerald-300"
-          >
+          <p class="mt-2 text-xs font-medium text-emerald-300">
             Pasangan benar
           </p>
+        </div>
+      </div>
+      <div
+        v-else
+        class="grid gap-4 sm:grid-cols-2"
+      >
+        <div class="space-y-2">
+          <h3 class="text-xs font-medium uppercase tracking-wide text-indigo-200">
+            Kolom kiri
+          </h3>
+          <div
+            v-for="(option, index) in matchingLeftOptions"
+            :key="`left-${index}`"
+            class="question-preview__matching-row rounded-xl border border-white/15 bg-white/5 p-3"
+          >
+            <div
+              class="rich-text-rendered"
+              v-html="option.text"
+            />
+          </div>
+        </div>
+        <div class="space-y-2">
+          <h3 class="text-xs font-medium uppercase tracking-wide text-indigo-200">
+            Kolom kanan
+          </h3>
+          <div
+            v-for="(option, index) in matchingRightOptions"
+            :key="`right-${index}`"
+            class="question-preview__matching-row rounded-xl border border-white/15 bg-white/5 p-3"
+          >
+            <div
+              class="rich-text-rendered"
+              v-html="option.text"
+            />
+          </div>
         </div>
       </div>
     </div>
