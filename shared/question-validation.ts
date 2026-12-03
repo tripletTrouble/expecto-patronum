@@ -20,6 +20,27 @@ export const BODY_ALLOWED_TAGS = [
 ] as const
 
 export const INLINE_ALLOWED_TAGS = ['strong', 'b', 'em', 'i', 'u', 'sub', 'sup'] as const
+export const MEDIA_KEY_PATTERN = /^[A-Za-z0-9_-]{32}\.webp$/
+
+export function isValidMediaKey(key: string) {
+  return MEDIA_KEY_PATTERN.test(key)
+}
+
+function isAllowedMediaSource(source: string, mediaPublicUrlPrefix: string) {
+  if (!source.startsWith(mediaPublicUrlPrefix)) return false
+  try {
+    return isValidMediaKey(decodeURIComponent(source.slice(mediaPublicUrlPrefix.length)))
+  }
+  catch {
+    return false
+  }
+}
+
+function hasInvalidActiveMediaSource(html: string) {
+  const prefix = getDefaultMediaPublicUrlPrefix()
+  return [...html.matchAll(/<img\b[^>]*\bsrc=["']([^"']*)["'][^>]*>/gi)]
+    .some(match => match[1]?.startsWith(prefix) && !isAllowedMediaSource(match[1], prefix))
+}
 
 const baseSanitizerOptions: SanitizeHtmlOptions = {
   allowedAttributes: {},
@@ -33,25 +54,42 @@ export type SanitizerTarget = 'body' | 'option'
 export interface SanitizerConfig {
   bodyAllowedTags?: readonly string[]
   optionAllowedTags?: readonly string[]
+  mediaPublicUrlPrefix?: string
 }
 
-function sanitizeContent(html: string, allowedTags: readonly string[]) {
+function sanitizeContent(html: string, allowedTags: readonly string[], mediaPublicUrlPrefix?: string) {
+  const imageAllowed = Boolean(mediaPublicUrlPrefix)
   const sanitized = sanitizeHtml(`<div>${html}</div>`, {
     ...baseSanitizerOptions,
-    allowedTags: ['div', ...allowedTags],
+    allowedTags: ['div', ...(imageAllowed ? ['img'] : []), ...allowedTags],
+    allowedAttributes: imageAllowed ? { img: ['src', 'alt', 'width', 'height'] } : {},
   })
-  return sanitized.startsWith('<div>') && sanitized.endsWith('</div>')
+  const content = sanitized.startsWith('<div>') && sanitized.endsWith('</div>')
     ? sanitized.slice(5, -6)
     : sanitized
+  if (!mediaPublicUrlPrefix) return content
+  return content.replace(/<img\b[^>]*>/gi, (image) => {
+    const source = image.match(/\bsrc=["']([^"']*)["']/i)?.[1]
+    return source && isAllowedMediaSource(source, mediaPublicUrlPrefix) ? image : ''
+  })
+}
+
+function getDefaultMediaPublicUrlPrefix() {
+  if (process.env.STORAGE_DRIVER === 'supabase' && process.env.SUPABASE_URL) {
+    const bucket = encodeURIComponent(process.env.SUPABASE_STORAGE_BUCKET ?? 'media')
+    return `${process.env.SUPABASE_URL}/storage/v1/object/public/${bucket}/`
+  }
+  return process.env.MEDIA_PUBLIC_URL_PREFIX ?? '/api/media/'
 }
 
 export function createSanitizer(config: SanitizerConfig = {}) {
   const bodyAllowedTags = [...(config.bodyAllowedTags ?? BODY_ALLOWED_TAGS)]
   const optionAllowedTags = [...(config.optionAllowedTags ?? INLINE_ALLOWED_TAGS)]
+  const mediaPublicUrlPrefix = config.mediaPublicUrlPrefix ?? getDefaultMediaPublicUrlPrefix()
 
   return {
-    body: (html: string) => sanitizeContent(html, bodyAllowedTags),
-    option: (html: string) => sanitizeContent(html, optionAllowedTags),
+    body: (html: string) => sanitizeContent(html, bodyAllowedTags, mediaPublicUrlPrefix),
+    option: (html: string) => sanitizeContent(html, optionAllowedTags, mediaPublicUrlPrefix),
   }
 }
 
@@ -74,17 +112,17 @@ export function toPlainText(html: string) {
 }
 
 function hasText(html: string) {
-  return toPlainText(html).length > 0
+  return toPlainText(html).length > 0 || /<img\b[^>]*>/i.test(html)
 }
 
 const richText = z.string().max(QUESTION_BODY_MAX_LENGTH, 'Teks soal terlalu panjang')
 const optionText = z.string().max(QUESTION_OPTION_MAX_LENGTH, 'Teks opsi terlalu panjang')
 const nonEmptyRichText = richText
+  .refine(value => !hasInvalidActiveMediaSource(value) && hasText(sanitizer.body(value)), 'Isi soal wajib diisi')
   .transform(value => sanitizer.body(value))
-  .refine(hasText, 'Isi soal wajib diisi')
 const nonEmptyOptionText = optionText
+  .refine(value => !hasInvalidActiveMediaSource(value) && hasText(sanitizer.option(value)), 'Teks opsi wajib diisi')
   .transform(value => sanitizer.option(value))
-  .refine(hasText, 'Teks opsi wajib diisi')
 
 const commonQuestionFields = {
   categoryId: z.string().cuid('Kategori tidak valid'),
