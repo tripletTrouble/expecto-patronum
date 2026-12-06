@@ -19,6 +19,24 @@
         @mousedown.prevent
       >
         <button
+          type="button"
+          class="rich-text-editor__button"
+          title="Sisipkan gambar"
+          aria-label="Sisipkan gambar"
+          :disabled="disabled || isUploading"
+          @click="imageInput?.click()"
+        >
+          <span aria-hidden="true">▧</span>
+        </button>
+        <input
+          ref="imageInput"
+          class="sr-only"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          capture="environment"
+          @change="selectImage"
+        >
+        <button
           v-for="tool in tools"
           :key="tool.name"
           type="button"
@@ -33,6 +51,20 @@
           <span aria-hidden="true">{{ tool.symbol }}</span>
         </button>
       </div>
+      <p
+        v-if="isUploading"
+        class="rich-text-editor__status"
+        role="status"
+      >
+        Mengunggah gambar... {{ uploadState.progress }}%
+      </p>
+      <p
+        v-if="uploadState.error"
+        class="rich-text-editor__error"
+        role="alert"
+      >
+        {{ uploadState.error }}
+      </p>
       <EditorContent
         :editor="editor"
         class="rich-text-editor__content"
@@ -52,8 +84,10 @@ import Text from '@tiptap/extension-text'
 import Paragraph from '@tiptap/extension-paragraph'
 import Bold from '@tiptap/extension-bold'
 import Italic from '@tiptap/extension-italic'
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
+import { UploadedImage } from './image-extension'
+import { uploadImage, type ImageUploadState } from './image-upload'
 import { sanitizeEditorContent, sanitizePastedContent } from './rich-text-editor-utils'
 
 const props = withDefaults(defineProps<{
@@ -67,11 +101,36 @@ const props = withDefaults(defineProps<{
 })
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+const imageInput = ref<HTMLInputElement | null>(null)
+const uploadState = ref<ImageUploadState>({ progress: 0, error: '' })
+const isUploading = ref(false)
+
+async function insertImage(file: File) {
+  isUploading.value = true
+  try {
+    const uploaded = await uploadImage(file, uploadState.value)
+    const alt = window.prompt('Teks alternatif (opsional)', '')?.trim() ?? ''
+    editor.value?.chain().focus().insertContent({ type: 'uploadedImage', attrs: { src: uploaded.url, alt } }).run()
+  }
+  catch {
+    // The upload helper provides the Indonesian error message.
+  }
+  finally {
+    isUploading.value = false
+    if (imageInput.value) imageInput.value.value = ''
+  }
+}
+
+function selectImage(event: Event) {
+  const file = (event.target as HTMLInputElement).files?.[0]
+  if (file) void insertImage(file)
+}
+
 const editor = useEditor({
 
   content: sanitizeEditorContent(props.modelValue, 'option'),
   editable: !props.disabled,
-  extensions: [Document, Paragraph, Text, Bold, Italic, Underline, Subscript, Superscript],
+  extensions: [Document, Paragraph, Text, Bold, Italic, Underline, Subscript, Superscript, UploadedImage],
   editorProps: {
     attributes: {
       'class': 'rich-text-editor__prose rich-text-editor__prose--compact',
@@ -81,6 +140,20 @@ const editor = useEditor({
       'data-placeholder': props.placeholder,
     },
     transformPastedHTML: html => sanitizePastedContent(html, 'option'),
+    handlePaste: (_view, event) => {
+      const file = [...(event.clipboardData?.files ?? [])].find(candidate => candidate.type.startsWith('image/'))
+      if (!file) return false
+      event.preventDefault()
+      void insertImage(file)
+      return true
+    },
+    handleDrop: (_view, event) => {
+      const file = [...(event.dataTransfer?.files ?? [])].find(candidate => candidate.type.startsWith('image/'))
+      if (!file) return false
+      event.preventDefault()
+      void insertImage(file)
+      return true
+    },
   },
   onUpdate: ({ editor: currentEditor }) => {
     emit('update:modelValue', sanitizeEditorContent(currentEditor.getHTML(), 'option'))

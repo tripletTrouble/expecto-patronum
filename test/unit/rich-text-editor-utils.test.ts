@@ -6,6 +6,18 @@ import {
 } from '../../app/components/editor/rich-text-editor-utils'
 
 describe('rich text editor sanitization', () => {
+  it('keeps uploaded images with alt text and removes external images', () => {
+    const result = sanitizeEditorContent(
+      '<p>Soal</p><img src="/api/media/abcdefghijklmnopqrstuvwxyz123456.webp" alt="diagram"><img src="https://example.com/image.webp" alt="external"><img src="data:image/png;base64,abc">',
+      'body',
+    )
+
+    expect(result).toContain('src="/api/media/abcdefghijklmnopqrstuvwxyz123456.webp"')
+    expect(result).toContain('alt="diagram"')
+    expect(result).not.toContain('example.com')
+    expect(result).not.toContain('data:image')
+  })
+
   it('keeps the full editor allowlist and removes unsupported markup', () => {
     const result = sanitizeEditorContent(
       '<p><strong>tebal</strong> <em>miring</em> <u>garis</u> <sub>bawah</sub> <sup>atas</sup></p><ul><li>item</li></ul><img src="x"><a href="https://example.com">tautan</a>',
