@@ -81,9 +81,20 @@ body::before {
   padding: 0.75rem;
 }
 
-.rich-text-editor__loading {
+.rich-text-editor__loading,
+.rich-text-editor__status,
+.rich-text-editor__error {
   color: rgb(199 210 254);
   font-size: 0.875rem;
+}
+
+.rich-text-editor__status,
+.rich-text-editor__error {
+  padding: 0.5rem 0.75rem 0;
+}
+
+.rich-text-editor__error {
+  color: rgb(253 164 175);
 }
 
 .rich-text-editor__prose {
@@ -136,6 +147,20 @@ body::before {
 .rich-text-rendered sub,
 .rich-text-rendered sup {
   line-height: 0;
+}
+
+.rich-text-editor__prose img,
+.rich-text-rendered img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  vertical-align: middle;
+}
+
+.rich-text-editor__prose--compact img {
+  max-height: 4rem;
+  width: auto;
 }
 
 .rich-text-editor__prose.is-editor-empty::before {

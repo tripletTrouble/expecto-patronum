@@ -14,18 +14,17 @@ export function sanitizeEditorContent(html: string, mode: 'body' | 'option') {
 export function sanitizePastedContent(html: string, mode: 'body' | 'option') {
   const allowedTags = mode === 'body' ? BODY_ALLOWED_TAGS : INLINE_ALLOWED_TAGS
   const sanitized = sanitizeHtml(html, {
-    allowedTags: [...allowedTags],
-    allowedAttributes: {},
+    allowedTags: [...allowedTags, 'img'],
+    allowedAttributes: { img: ['src', 'alt'] },
     allowedSchemes: [],
     allowProtocolRelative: false,
     disallowedTagsMode: 'discard',
   })
+  const safeContent = mode === 'body'
+    ? sanitizer.body(sanitized)
+    : sanitizer.option(stripBlockElements(sanitized))
 
-  if (mode === 'option') {
-    return stripBlockElements(sanitized)
-  }
-
-  return sanitized
+  return safeContent
 }
 
 function stripBlockElements(html: string) {
