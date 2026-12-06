@@ -21,9 +21,15 @@ function validateFile(file: File) {
 }
 
 export function uploadImage(file: File, state: ImageUploadState): Promise<UploadedImage> {
-  validateFile(file)
   state.progress = 0
   state.error = ''
+  try {
+    validateFile(file)
+  }
+  catch (error: unknown) {
+    state.error = error instanceof Error ? error.message : 'Data gambar tidak valid.'
+    return Promise.reject(error)
+  }
 
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest()
