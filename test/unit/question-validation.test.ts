@@ -50,6 +50,44 @@ describe('question schema', () => {
     expect(questionSchema.safeParse(input).success).toBe(true)
   })
 
+  it('accepts a formula as body content and includes its source in plain text', () => {
+    const body = '<span data-type="math" data-latex="x^2" data-danger="yes"></span>'
+    const result = questionSchema.safeParse(single({ body }))
+
+    expect(result.success).toBe(true)
+    if (result.success) {
+      const sanitized = sanitizeQuestion(result.data)
+      expect(sanitized.body).toBe('<span data-type="math" data-latex="x^2"></span>')
+      expect(sanitized.bodyText).toContain('x^2')
+    }
+  })
+
+  it('preserves formula sources in body and option round trips', () => {
+    const body = '<p>Nilai <span data-type="math" data-latex="x\' &lt; y \\begin{matrix}a\\\\b\\end{matrix}"></span></p>'
+    const options = [
+      { text: '<span data-type="math" data-latex="x\' &lt; y"></span>', isCorrect: true },
+      { text: 'B', isCorrect: false },
+    ]
+    const result = questionSchema.safeParse(single({ body, options }))
+
+    expect(result.success).toBe(true)
+    if (result.success) {
+      const sanitized = sanitizeQuestion(result.data)
+      expect(sanitized.body).toContain('data-latex="x\' &lt; y \\begin{matrix}a\\\\b\\end{matrix}"')
+      expect(sanitized.bodyText).toContain('x\' < y \\begin{matrix}a\\\\b\\end{matrix}')
+      expect(sanitized.options[0]?.text).toBe('<span data-type="math" data-latex="x\' &lt; y"></span>')
+    }
+  })
+
+  it('rejects blank and oversized formulas in body and options', () => {
+    expect(questionSchema.safeParse(single({ body: '<span data-type="math" data-latex="   "></span>' })).success).toBe(false)
+    expect(questionSchema.safeParse(single({ body: `<span data-type="math" data-latex="${'x'.repeat(501)}"></span>` })).success).toBe(false)
+    expect(questionSchema.safeParse(single({ options: [
+      { text: '<span data-type="math" data-latex=""></span>', isCorrect: true },
+      { text: 'B', isCorrect: false },
+    ] })).success).toBe(false)
+  })
+
   it('rejects empty body content including empty HTML and stripped containers', () => {
     for (const body of ['', '<p></p>', '<p>&nbsp;</p>', ' \n\t ', '<script>alert(1)</script>', '<noscript>alert(1)</noscript>', '<template>alert(1)</template>', '<plaintext>alert(1)']) {
       expect(questionSchema.safeParse(single({ body })).success).toBe(false)

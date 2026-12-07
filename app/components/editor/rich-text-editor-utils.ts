@@ -15,7 +15,10 @@ export function sanitizePastedContent(html: string, mode: 'body' | 'option') {
   const allowedTags = mode === 'body' ? BODY_ALLOWED_TAGS : INLINE_ALLOWED_TAGS
   const sanitized = sanitizeHtml(html, {
     allowedTags: [...allowedTags, 'img'],
-    allowedAttributes: { img: ['src', 'alt'] },
+    allowedAttributes: {
+      img: ['src', 'alt'],
+      span: ['data-type', 'data-latex'],
+    },
     allowedSchemes: [],
     allowProtocolRelative: false,
     disallowedTagsMode: 'discard',

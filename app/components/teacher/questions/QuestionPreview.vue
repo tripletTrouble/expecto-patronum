@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import 'katex/dist/katex.min.css'
 import { computed } from 'vue'
 
 import { sanitizer } from '#shared/question-validation'
+import { renderRichText } from '../../../utils/rich-text-renderer'
 import type { EditableQuestionType, QuestionOptionInput } from './question-editor-utils'
 
 type PreviewOption = Omit<QuestionOptionInput, 'side' | 'matchKey'> & {
@@ -24,11 +26,11 @@ const props = withDefaults(defineProps<{
   teacherMode: false,
 })
 
-const sanitizedBody = computed(() => sanitizer.body(props.question.body))
+const sanitizedBody = computed(() => renderRichText(sanitizer.body(props.question.body)))
 const sanitizedExplanation = computed(() => props.question.explanation?.trim() ?? '')
 const sanitizedOptions = computed(() => props.question.options.map(option => ({
   ...option,
-  text: sanitizer.option(option.text),
+  text: renderRichText(sanitizer.option(option.text)),
 })))
 const matchingLeftOptions = computed(() => sanitizedOptions.value.filter(option => option.side === 'LEFT'))
 const matchingRightOptions = computed(() => sanitizedOptions.value.filter(option => option.side === 'RIGHT'))

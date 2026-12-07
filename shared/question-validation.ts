@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 export const QUESTION_BODY_MAX_LENGTH = 50_000
 export const QUESTION_OPTION_MAX_LENGTH = 10_000
+export const LATEX_MAX_LENGTH = 500
 
 export const BODY_ALLOWED_TAGS = [
   'p',
@@ -17,9 +18,10 @@ export const BODY_ALLOWED_TAGS = [
   'ul',
   'ol',
   'li',
+  'span',
 ] as const
 
-export const INLINE_ALLOWED_TAGS = ['strong', 'b', 'em', 'i', 'u', 'sub', 'sup'] as const
+export const INLINE_ALLOWED_TAGS = ['strong', 'b', 'em', 'i', 'u', 'sub', 'sup', 'span'] as const
 export const MEDIA_KEY_PATTERN = /^[A-Za-z0-9_-]{32}\.webp$/
 
 export function isValidMediaKey(key: string) {
@@ -62,16 +64,76 @@ function sanitizeContent(html: string, allowedTags: readonly string[], mediaPubl
   const sanitized = sanitizeHtml(`<div>${html}</div>`, {
     ...baseSanitizerOptions,
     allowedTags: ['div', ...(imageAllowed ? ['img'] : []), ...allowedTags],
-    allowedAttributes: imageAllowed ? { img: ['src', 'alt', 'width', 'height'] } : {},
+    allowedAttributes: {
+      ...(imageAllowed ? { img: ['src', 'alt', 'width', 'height'] } : {}),
+      span: ['data-type', 'data-latex'],
+    },
+
   })
   const content = sanitized.startsWith('<div>') && sanitized.endsWith('</div>')
     ? sanitized.slice(5, -6)
     : sanitized
-  if (!mediaPublicUrlPrefix) return content
-  return content.replace(/<img\b[^>]*>/gi, (image) => {
+  const formulas = content.replace(/<span\b([^>]*)>([\s\S]*?)<\/span>/gi, (full, attributes: string, inner: string) => {
+    if (getAttribute(attributes, 'data-type')?.toLowerCase() !== 'math') return inner
+    const latex = decodeHtmlEntities(getAttribute(attributes, 'data-latex') ?? '')
+    return latex.length <= LATEX_MAX_LENGTH ? `<span data-type="math" data-latex="${escapeAttribute(latex)}"></span>` : ''
+  })
+  if (!mediaPublicUrlPrefix) return formulas
+  return formulas.replace(/<img\b[^>]*>/gi, (image) => {
     const source = image.match(/\bsrc=["']([^"']*)["']/i)?.[1]
     return source && isAllowedMediaSource(source, mediaPublicUrlPrefix) ? image : ''
   })
+}
+
+function getAttribute(attributes: string, name: string) {
+  const match = attributes.match(new RegExp(`\\b${name}=(?:"([^"]*)"|'([^']*)')`, 'i'))
+  return match?.[1] ?? match?.[2]
+}
+
+function escapeAttribute(value: string) {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
+function extractFormulaText(html: string) {
+  return [...html.matchAll(/<span\b([^>]*)>(?:[\s\S]*?)<\/span>/gi)]
+    .filter(match => getAttribute(match[1] ?? '', 'data-type')?.toLowerCase() === 'math')
+    .map(match => getAttribute(match[1] ?? '', 'data-latex') ?? '')
+    .join(' ')
+}
+
+function hasInvalidFormula(html: string) {
+  return [...html.matchAll(/<span\b([^>]*)>(?:[\s\S]*?)<\/span>/gi)]
+    .filter(match => getAttribute(match[1] ?? '', 'data-type')?.toLowerCase() === 'math')
+    .some((match) => {
+      const latex = decodeHtmlEntities(getAttribute(match[1] ?? '', 'data-latex') ?? '')
+      return latex.trim().length === 0 || latex.length > LATEX_MAX_LENGTH
+    })
+}
+
+function trueFalseSignature(html: string) {
+  let cursor = 0
+  let signature = ''
+  for (const match of html.matchAll(/<span\b([^>]*)>(?:[\s\S]*?)<\/span>/gi)) {
+    const start = match.index ?? 0
+    signature += normalizeProse(html.slice(cursor, start))
+    const attributes = match[1] ?? ''
+    if (getAttribute(attributes, 'data-type')?.toLowerCase() === 'math') {
+      signature += `\u0000${decodeHtmlEntities(getAttribute(attributes, 'data-latex') ?? '')}\u0000`
+    }
+    else {
+      signature += normalizeProse(match[0])
+    }
+    cursor = start + match[0].length
+  }
+  return `${signature}${normalizeProse(html.slice(cursor))}`.trim()
+}
+
+function normalizeProse(html: string) {
+  return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').toLocaleLowerCase()
 }
 
 function getDefaultMediaPublicUrlPrefix() {
@@ -96,17 +158,22 @@ export function createSanitizer(config: SanitizerConfig = {}) {
 export const sanitizer = createSanitizer()
 
 function decodeHtmlEntities(value: string) {
-  return value
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&#x27;/gi, '\'')
+  return value.replace(/&(nbsp|amp|lt|gt|quot|#39|#x27);/gi, (entity, name: string) => {
+    switch (name.toLowerCase()) {
+      case 'nbsp': return ' '
+      case 'amp': return '&'
+      case 'lt': return '<'
+      case 'gt': return '>'
+      case 'quot': return '"'
+      case '#39':
+      case '#x27': return '\''
+      default: return entity
+    }
+  })
 }
 
 export function toPlainText(html: string) {
-  return decodeHtmlEntities(html.replace(/<[^>]*>/g, ' '))
+  return decodeHtmlEntities(`${html.replace(/<span\b[^>]*data-type=["']math["'][^>]*>.*?<\/span>/gi, '')} ${extractFormulaText(html)}`.replace(/<[^>]*>/g, ' '))
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -118,10 +185,10 @@ function hasText(html: string) {
 const richText = z.string().max(QUESTION_BODY_MAX_LENGTH, 'Teks soal terlalu panjang')
 const optionText = z.string().max(QUESTION_OPTION_MAX_LENGTH, 'Teks opsi terlalu panjang')
 const nonEmptyRichText = richText
-  .refine(value => !hasInvalidActiveMediaSource(value) && hasText(sanitizer.body(value)), 'Isi soal wajib diisi')
+  .refine(value => !hasInvalidActiveMediaSource(value) && !hasInvalidFormula(value) && hasText(sanitizer.body(value)), 'Isi soal wajib diisi')
   .transform(value => sanitizer.body(value))
 const nonEmptyOptionText = optionText
-  .refine(value => !hasInvalidActiveMediaSource(value) && hasText(sanitizer.option(value)), 'Teks opsi wajib diisi')
+  .refine(value => !hasInvalidActiveMediaSource(value) && !hasInvalidFormula(value) && hasText(sanitizer.option(value)), 'Teks opsi wajib diisi')
   .transform(value => sanitizer.option(value))
 
 const commonQuestionFields = {
@@ -163,8 +230,8 @@ const trueFalseSchema = z.object({
     .min(2, 'Soal benar atau salah harus memiliki minimal 2 pernyataan')
     .max(8, 'Soal benar atau salah harus memiliki maksimal 8 pernyataan')
     .superRefine((options, context) => {
-      const normalized = options.map(option => toPlainText(option.text).toLocaleLowerCase())
-      if (new Set(normalized).size !== normalized.length) {
+      const signatures = options.map(option => trueFalseSignature(option.text))
+      if (new Set(signatures).size !== signatures.length) {
         context.addIssue({ code: 'custom', message: 'Pernyataan benar atau salah tidak boleh duplikat' })
       }
     }),
