@@ -83,6 +83,7 @@ describe.skipIf(!enabled)('M2 API integration', () => {
     vi.clearAllMocks()
     vi.stubEnv('STORAGE_DRIVER', 'local')
     vi.stubEnv('MEDIA_DIRECTORY', mediaDirectory)
+    getQuery.mockReturnValue({})
     enforceRateLimit.mockResolvedValue(undefined)
   })
 
