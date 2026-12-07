@@ -10,6 +10,7 @@ import { prisma } from '../../server/utils/prisma'
 
 const {
   getHeader,
+  getQuery,
   getRouterParam,
   readBody,
   readMultipartFormData,
@@ -20,6 +21,7 @@ const {
   enforceRateLimit,
 } = vi.hoisted(() => ({
   getHeader: vi.fn(),
+  getQuery: vi.fn(),
   getRouterParam: vi.fn(),
   readBody: vi.fn(),
   readMultipartFormData: vi.fn(),
@@ -32,6 +34,7 @@ const {
 
 vi.mock('h3', () => ({
   getHeader,
+  getQuery,
   getRouterParam,
   readBody,
   readMultipartFormData,
