@@ -23,6 +23,13 @@ describe('math renderer', () => {
     expect(rendered).toContain('katex')
   })
 
+  it('decodes formula entities before rendering', () => {
+    const rendered = renderRichText('<span data-type="math" data-latex="x\' &lt; y"></span>')
+
+    expect(rendered).toContain('katex')
+    expect(rendered).not.toContain('math-formula--error')
+  })
+
   it('renders invalid formulas as an error state', () => {
     const rendered = renderRichText('<span data-type="math" data-latex="\\frac{"></span>')
 

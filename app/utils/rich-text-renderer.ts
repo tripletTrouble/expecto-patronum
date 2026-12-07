@@ -3,11 +3,16 @@ import { renderMath } from './math-renderer'
 export function renderRichText(html: string) {
   return html.replace(/<span\b([^>]*)data-type=["']math["']([^>]*)>(?:<\/span>)?/gi, (full, before: string, after: string) => {
     const attributes = `${before} ${after}`
-    const latex = attributes.match(/\bdata-latex=["']([^"']*)["']/i)?.[1] ?? ''
+    const latex = decodeHtmlEntities(getAttribute(attributes, 'data-latex') ?? '')
     const result = renderMath(latex)
     if (result.success) return `<span class="math-formula">${result.html}</span>`
     return `<span class="math-formula math-formula--error" role="img" aria-label="${escapeAttribute(result.error)}">⚠ ${escapeHtml(result.error)}</span>`
   })
+}
+
+function getAttribute(attributes: string, name: string) {
+  const match = attributes.match(new RegExp(`\\b${name}=(?:"([^"]*)"|'([^']*)')`, 'i'))
+  return match?.[1] ?? match?.[2]
 }
 
 function escapeHtml(value: string) {
@@ -16,4 +21,14 @@ function escapeHtml(value: string) {
 
 function escapeAttribute(value: string) {
   return escapeHtml(value).replace(/"/g, '&quot;')
+}
+
+function decodeHtmlEntities(value: string) {
+  return value
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&#x27;/gi, '\'')
 }

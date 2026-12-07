@@ -74,8 +74,8 @@ function sanitizeContent(html: string, allowedTags: readonly string[], mediaPubl
     ? sanitized.slice(5, -6)
     : sanitized
   const formulas = content.replace(/<span\b([^>]*)>([\s\S]*?)<\/span>/gi, (full, attributes: string, inner: string) => {
-    if (!/\bdata-type=["']math["']/i.test(attributes)) return inner
-    const latex = attributes.match(/\bdata-latex=["']([^"']*)["']/i)?.[1] ?? ''
+    if (getAttribute(attributes, 'data-type')?.toLowerCase() !== 'math') return inner
+    const latex = decodeHtmlEntities(getAttribute(attributes, 'data-latex') ?? '')
     return latex.length <= LATEX_MAX_LENGTH ? `<span data-type="math" data-latex="${escapeAttribute(latex)}"></span>` : ''
   })
   if (!mediaPublicUrlPrefix) return formulas
@@ -83,6 +83,11 @@ function sanitizeContent(html: string, allowedTags: readonly string[], mediaPubl
     const source = image.match(/\bsrc=["']([^"']*)["']/i)?.[1]
     return source && isAllowedMediaSource(source, mediaPublicUrlPrefix) ? image : ''
   })
+}
+
+function getAttribute(attributes: string, name: string) {
+  const match = attributes.match(new RegExp(`\\b${name}=(?:"([^"]*)"|'([^']*)')`, 'i'))
+  return match?.[1] ?? match?.[2]
 }
 
 function escapeAttribute(value: string) {
@@ -94,9 +99,41 @@ function escapeAttribute(value: string) {
 }
 
 function extractFormulaText(html: string) {
-  return [...html.matchAll(/<span\b[^>]*data-type=["']math["'][^>]*data-latex=["']([^"']*)["'][^>]*>/gi)]
-    .map(match => match[1] ?? '')
+  return [...html.matchAll(/<span\b([^>]*)>(?:[\s\S]*?)<\/span>/gi)]
+    .filter(match => getAttribute(match[1] ?? '', 'data-type')?.toLowerCase() === 'math')
+    .map(match => decodeHtmlEntities(getAttribute(match[1] ?? '', 'data-latex') ?? ''))
     .join(' ')
+}
+
+function hasInvalidFormula(html: string) {
+  return [...html.matchAll(/<span\b([^>]*)>(?:[\s\S]*?)<\/span>/gi)]
+    .filter(match => getAttribute(match[1] ?? '', 'data-type')?.toLowerCase() === 'math')
+    .some((match) => {
+      const latex = decodeHtmlEntities(getAttribute(match[1] ?? '', 'data-latex') ?? '')
+      return latex.trim().length === 0 || latex.length > LATEX_MAX_LENGTH
+    })
+}
+
+function trueFalseSignature(html: string) {
+  let cursor = 0
+  let signature = ''
+  for (const match of html.matchAll(/<span\b([^>]*)>(?:[\s\S]*?)<\/span>/gi)) {
+    const start = match.index ?? 0
+    signature += normalizeProse(html.slice(cursor, start))
+    const attributes = match[1] ?? ''
+    if (getAttribute(attributes, 'data-type')?.toLowerCase() === 'math') {
+      signature += `\u0000${decodeHtmlEntities(getAttribute(attributes, 'data-latex') ?? '')}\u0000`
+    }
+    else {
+      signature += normalizeProse(match[0])
+    }
+    cursor = start + match[0].length
+  }
+  return `${signature}${normalizeProse(html.slice(cursor))}`.trim()
+}
+
+function normalizeProse(html: string) {
+  return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').toLocaleLowerCase()
 }
 
 function getDefaultMediaPublicUrlPrefix() {
@@ -137,16 +174,16 @@ export function toPlainText(html: string) {
 }
 
 function hasText(html: string) {
-  return toPlainText(html).length > 0 || /<img\b[^>]*>/i.test(html) || /<span\b[^>]*data-type=["']math["'][^>]*>/i.test(html)
+  return toPlainText(html).length > 0 || /<img\b[^>]*>/i.test(html)
 }
 
 const richText = z.string().max(QUESTION_BODY_MAX_LENGTH, 'Teks soal terlalu panjang')
 const optionText = z.string().max(QUESTION_OPTION_MAX_LENGTH, 'Teks opsi terlalu panjang')
 const nonEmptyRichText = richText
-  .refine(value => !hasInvalidActiveMediaSource(value) && hasText(sanitizer.body(value)), 'Isi soal wajib diisi')
+  .refine(value => !hasInvalidActiveMediaSource(value) && !hasInvalidFormula(value) && hasText(sanitizer.body(value)), 'Isi soal wajib diisi')
   .transform(value => sanitizer.body(value))
 const nonEmptyOptionText = optionText
-  .refine(value => !hasInvalidActiveMediaSource(value) && hasText(sanitizer.option(value)), 'Teks opsi wajib diisi')
+  .refine(value => !hasInvalidActiveMediaSource(value) && !hasInvalidFormula(value) && hasText(sanitizer.option(value)), 'Teks opsi wajib diisi')
   .transform(value => sanitizer.option(value))
 
 const commonQuestionFields = {
@@ -188,8 +225,8 @@ const trueFalseSchema = z.object({
     .min(2, 'Soal benar atau salah harus memiliki minimal 2 pernyataan')
     .max(8, 'Soal benar atau salah harus memiliki maksimal 8 pernyataan')
     .superRefine((options, context) => {
-      const normalized = options.map(option => toPlainText(option.text).toLocaleLowerCase())
-      if (new Set(normalized).size !== normalized.length) {
+      const signatures = options.map(option => trueFalseSignature(option.text))
+      if (new Set(signatures).size !== signatures.length) {
         context.addIssue({ code: 'custom', message: 'Pernyataan benar atau salah tidak boleh duplikat' })
       }
     }),
