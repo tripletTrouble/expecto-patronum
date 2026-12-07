@@ -149,7 +149,25 @@ Run the test suite with:
 bun run test
 ```
 
-The current tests do not connect to Prisma or any database. Future database-backed tests must use a separate, isolated test database and must never use development or production database credentials. Test configuration must not fall back to `DATABASE_URL` or `DIRECT_URL` for database tests.
+The default test suite does not connect to Prisma or any database. Opt-in M2 integration tests use a separate, isolated test database and must never use development or production database credentials. Test configuration does not fall back to `DATABASE_URL` or `DIRECT_URL` unless the integration flag is explicitly enabled.
+
+To run the Postgres-backed question/category/media API checks, apply migrations to a disposable database and run:
+
+```bash
+M2_INTEGRATION=1 DATABASE_URL="<isolated-test-database-url>" bun run test -- test/integration/m2-api.integration.test.ts
+```
+
+The Supabase storage acceptance check is also opt-in. It uploads a uniquely named object, fetches it from the configured public bucket, and deletes it afterward:
+
+```bash
+M2_SUPABASE_INTEGRATION=1 STORAGE_DRIVER=supabase \
+  SUPABASE_URL="<test-project-url>" \
+  SUPABASE_SERVICE_ROLE_KEY="<test-project-service-role-key>" \
+  SUPABASE_STORAGE_BUCKET=media \
+  bun run test -- test/integration/supabase-media.integration.test.ts
+```
+
+Use a disposable Supabase project or bucket for this check. Never put credentials in CI, source control, issues, pull requests, or chat.
 
 ### Continuous Integration
 
