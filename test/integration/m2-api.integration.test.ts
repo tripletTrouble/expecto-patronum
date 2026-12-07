@@ -75,6 +75,7 @@ describe.skipIf(!enabled)('M2 API integration', () => {
     vi.stubEnv('MEDIA_DIRECTORY', mediaDirectory)
     vi.stubGlobal('defineEventHandler', (handler: unknown) => handler)
     vi.stubGlobal('createError', (error: unknown) => error)
+    vi.stubGlobal('getRouterParam', getRouterParam)
     enforceRateLimit.mockResolvedValue(undefined)
   })
 
