@@ -149,7 +149,7 @@ Run the test suite with:
 bun run test
 ```
 
-The default test suite does not connect to Prisma or any database. Opt-in M2 integration tests use a separate, isolated test database and must never use development or production database credentials. Test configuration does not fall back to `DATABASE_URL` or `DIRECT_URL` unless the integration flag is explicitly enabled.
+The default local test suite does not connect to Prisma or any database. M2 integration tests use a separate, isolated test database and must never use development or production database credentials. CI provisions a disposable PostgreSQL service, applies migrations, and runs them with `M2_INTEGRATION=1`. Local runs remain opt-in and do not fall back to `DATABASE_URL` or `DIRECT_URL` unless the integration flag is explicitly enabled.
 
 To run the Postgres-backed question/category/media API checks, apply migrations to a disposable database and run:
 

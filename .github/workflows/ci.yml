@@ -11,9 +11,24 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: user
+          POSTGRES_PASSWORD: pass
+          POSTGRES_DB: db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U user -d db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       DATABASE_URL: postgresql://user:pass@localhost:5432/db
       DIRECT_URL: postgresql://user:pass@localhost:5432/db
+      M2_INTEGRATION: '1'
       NUXT_SESSION_PASSWORD: placeholder-placeholder-placeholder-placeholder
       ADMIN_EMAIL: admin@example.com
       ADMIN_PASSWORD: placeholder
@@ -32,6 +47,9 @@ jobs:
 
       - name: Generate Prisma client
         run: bunx prisma generate
+
+      - name: Apply test database migrations
+        run: bunx prisma migrate deploy
 
       - name: Typecheck
         run: bun run typecheck

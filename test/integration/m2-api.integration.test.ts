@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
 import sharp from 'sharp'
-import { beforeAll, afterAll, describe, expect, it, vi } from 'vitest'
+import { beforeAll, afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { prisma } from '../../server/utils/prisma'
 
@@ -75,6 +75,13 @@ describe.skipIf(!enabled)('M2 API integration', () => {
     enforceRateLimit.mockResolvedValue(undefined)
   })
 
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.stubEnv('STORAGE_DRIVER', 'local')
+    vi.stubEnv('MEDIA_DIRECTORY', mediaDirectory)
+    enforceRateLimit.mockResolvedValue(undefined)
+  })
+
   afterAll(async () => {
     await prisma.media.deleteMany({ where: { id: { in: createdIds.media } } })
     await prisma.question.deleteMany({ where: { id: { in: createdIds.question } } })
@@ -108,15 +115,17 @@ describe.skipIf(!enabled)('M2 API integration', () => {
     const input = {
       categoryId: category.id,
       type: 'SINGLE',
-      body: '<p>Soal awal</p>',
-      options: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: false }],
+      body: '<p>Soal awal</p><script>alert(1)</script>',
+      options: [{ text: '<strong>A</strong><script>alert(1)</script>', isCorrect: true }, { text: 'B', isCorrect: false }],
     }
     readQuestionBody.mockResolvedValue(input)
     const createQuestion = (await import('../../server/api/teacher/questions/index.post')).default
-    const question = await createQuestion({} as never) as { id: string, bodyText: string, points: number }
+    const question = await createQuestion({} as never) as { id: string, body: string, bodyText: string, points: number, options: Array<{ text: string }> }
     createdIds.question.push(question.id)
+    expect(question.body).toBe('<p>Soal awal</p>')
     expect(question.bodyText).toBe('Soal awal')
     expect(question.points).toBe(1)
+    expect(question.options[0].text).toBe('<strong>A</strong>')
 
     getRouterParam.mockReturnValue(question.id)
     requireRole.mockResolvedValue({ id: teacherTwo.id, role: 'TEACHER', status: 'APPROVED' })
@@ -128,17 +137,108 @@ describe.skipIf(!enabled)('M2 API integration', () => {
       ...input,
       type: 'MULTIPLE',
       body: '<p onclick="alert(1)">Soal <strong>baru</strong></p><iframe src="https://evil.test"></iframe>',
-      options: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: true }],
+      options: [{ text: '<em>A</em><script>alert(1)</script>', isCorrect: true }, { text: 'B', isCorrect: true }],
     })
     const updateQuestion = (await import('../../server/api/teacher/questions/[id].patch')).default
-    const updated = await updateQuestion({} as never) as { body: string, bodyText: string, points: number }
+    const updated = await updateQuestion({} as never) as { body: string, bodyText: string, points: number, options: Array<{ text: string }> }
     expect(updated.body).toBe('<p>Soal <strong>baru</strong></p>')
     expect(updated.bodyText).toBe('Soal baru')
     expect(updated.points).toBe(2)
+    expect(updated.options[0].text).toBe('<em>A</em>')
 
     const deleteQuestion = (await import('../../server/api/teacher/questions/[id].delete')).default
     await expect(deleteQuestion({} as never)).resolves.toEqual({ success: true })
     await expect(getQuestion({} as never)).rejects.toMatchObject({ statusCode: 404 })
+  })
+
+  it('enforces category ownership and lifecycle rules through the API', async () => {
+    requireRole.mockResolvedValue({ id: teacherOne.id, role: 'TEACHER', status: 'APPROVED' })
+    readBody.mockResolvedValue({ name: 'Lifecycle Integrasi' })
+    const createCategory = (await import('../../server/api/teacher/categories/index.post')).default
+    const category = await createCategory({} as never) as { id: string }
+    createdIds.category.push(category.id)
+
+    getRouterParam.mockReturnValue(category.id)
+    requireRole.mockResolvedValue({ id: teacherTwo.id, role: 'TEACHER', status: 'APPROVED' })
+    const renameCategory = (await import('../../server/api/teacher/categories/[id].patch')).default
+    const deleteCategory = (await import('../../server/api/teacher/categories/[id].delete')).default
+    const listCategory = (await import('../../server/api/teacher/categories/index.get')).default
+    const otherTeacherCategories = await listCategory({} as never) as { data: Array<{ id: string }> }
+    expect(otherTeacherCategories.data.some(item => item.id === category.id)).toBe(false)
+    await expect(renameCategory({} as never)).rejects.toMatchObject({ statusCode: 404 })
+    await expect(deleteCategory({} as never)).rejects.toMatchObject({ statusCode: 404 })
+
+    requireRole.mockResolvedValue({ id: teacherOne.id, role: 'TEACHER', status: 'APPROVED' })
+    readQuestionBody.mockResolvedValue({
+      categoryId: category.id,
+      type: 'SINGLE',
+      body: '<p>Aktif</p>',
+      options: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: false }],
+    })
+    const createQuestion = (await import('../../server/api/teacher/questions/index.post')).default
+    const question = await createQuestion({} as never) as { id: string }
+    createdIds.question.push(question.id)
+
+    await expect(deleteCategory({} as never)).rejects.toMatchObject({ statusCode: 409 })
+    getRouterParam.mockReturnValue(question.id)
+    const deleteQuestion = (await import('../../server/api/teacher/questions/[id].delete')).default
+    await deleteQuestion({} as never)
+    getRouterParam.mockReturnValue(category.id)
+    await expect(deleteCategory({} as never)).resolves.toEqual({ success: true })
+    const detached = await prisma.question.findUnique({ where: { id: question.id }, select: { categoryId: true, deletedAt: true } })
+    expect(detached).toMatchObject({ categoryId: null, deletedAt: expect.any(Date) })
+  })
+
+  it('rejects unauthorized access on every protected M2 endpoint', async () => {
+    requireRole.mockRejectedValue({ statusCode: 403 })
+    const handlers = [
+      (await import('../../server/api/teacher/categories/index.get')).default,
+      (await import('../../server/api/teacher/categories/index.post')).default,
+      (await import('../../server/api/teacher/categories/[id].patch')).default,
+      (await import('../../server/api/teacher/categories/[id].delete')).default,
+      (await import('../../server/api/teacher/questions/index.get')).default,
+      (await import('../../server/api/teacher/questions/index.post')).default,
+      (await import('../../server/api/teacher/questions/[id].get')).default,
+      (await import('../../server/api/teacher/questions/[id].patch')).default,
+      (await import('../../server/api/teacher/questions/[id].delete')).default,
+      (await import('../../server/api/teacher/media.post')).default,
+    ]
+    for (const handler of handlers) await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 403 })
+    expect(requireRole).toHaveBeenCalledTimes(handlers.length)
+    for (const call of requireRole.mock.calls) expect(call[1]).toEqual(['TEACHER'])
+  })
+
+  it('rejects foreign media references through question POST and PATCH', async () => {
+    requireRole.mockResolvedValue({ id: teacherOne.id, role: 'TEACHER', status: 'APPROVED' })
+    readBody.mockResolvedValue({ name: 'Foreign Media Integrasi' })
+    const createCategory = (await import('../../server/api/teacher/categories/index.post')).default
+    const category = await createCategory({} as never) as { id: string }
+    createdIds.category.push(category.id)
+    const body = {
+      categoryId: category.id,
+      type: 'SINGLE',
+      body: '<img src="/api/media/abcdefghijklmnopqrstuvwxyz123456.webp" alt="foreign">',
+      options: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: false }],
+    }
+    readQuestionBody.mockResolvedValue(body)
+    const createQuestion = (await import('../../server/api/teacher/questions/index.post')).default
+    await expect(createQuestion({} as never)).rejects.toMatchObject({ statusCode: 400 })
+
+    readQuestionBody.mockResolvedValue({
+      categoryId: category.id,
+      type: 'SINGLE',
+      body: '<p>Valid</p>',
+      options: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: false }],
+    })
+    const validQuestion = await createQuestion({} as never) as { id: string }
+    createdIds.question.push(validQuestion.id)
+    getRouterParam.mockReturnValue(validQuestion.id)
+    readQuestionBody.mockResolvedValue({
+      ...body,
+      categoryId: category.id,
+    })
+    const updateQuestion = (await import('../../server/api/teacher/questions/[id].patch')).default
+    await expect(updateQuestion({} as never)).rejects.toMatchObject({ statusCode: 400 })
   })
 
   it('rejects fake images and preserves uploaded media through question edits and deletion', async () => {
