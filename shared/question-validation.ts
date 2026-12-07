@@ -101,7 +101,7 @@ function escapeAttribute(value: string) {
 function extractFormulaText(html: string) {
   return [...html.matchAll(/<span\b([^>]*)>(?:[\s\S]*?)<\/span>/gi)]
     .filter(match => getAttribute(match[1] ?? '', 'data-type')?.toLowerCase() === 'math')
-    .map(match => decodeHtmlEntities(getAttribute(match[1] ?? '', 'data-latex') ?? ''))
+    .map(match => getAttribute(match[1] ?? '', 'data-latex') ?? '')
     .join(' ')
 }
 
@@ -158,13 +158,18 @@ export function createSanitizer(config: SanitizerConfig = {}) {
 export const sanitizer = createSanitizer()
 
 function decodeHtmlEntities(value: string) {
-  return value
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&#x27;/gi, '\'')
+  return value.replace(/&(nbsp|amp|lt|gt|quot|#39|#x27);/gi, (entity, name: string) => {
+    switch (name.toLowerCase()) {
+      case 'nbsp': return ' '
+      case 'amp': return '&'
+      case 'lt': return '<'
+      case 'gt': return '>'
+      case 'quot': return '"'
+      case '#39':
+      case '#x27': return '\''
+      default: return entity
+    }
+  })
 }
 
 export function toPlainText(html: string) {

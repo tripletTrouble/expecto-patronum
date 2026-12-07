@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { MAX_LATEX_LENGTH, renderMath } from '../../app/utils/math-renderer'
 import { renderRichText } from '../../app/utils/rich-text-renderer'
+import { sanitizer, toPlainText } from '../../shared/question-validation'
 
 describe('math renderer', () => {
   it('renders valid inline LaTeX', () => {
@@ -28,6 +29,20 @@ describe('math renderer', () => {
 
     expect(rendered).toContain('katex')
     expect(rendered).not.toContain('math-formula--error')
+  })
+
+  it('preserves an entity-like formula source from save to preview', () => {
+    const source = '\\text{\\&lt;}'
+    const html = '<span data-type="math" data-latex="\\text{\\&amp;lt;}"></span>'
+    const saved = sanitizer.body(html)
+    const expected = renderMath(source)
+
+    expect(saved).toBe(html)
+    expect(toPlainText(saved)).toBe(source)
+    expect(expected.success).toBe(true)
+    if (expected.success) {
+      expect(renderRichText(saved)).toBe(`<span class="math-formula">${expected.html}</span>`)
+    }
   })
 
   it('renders invalid formulas as an error state', () => {
