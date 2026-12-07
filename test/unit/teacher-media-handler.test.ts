@@ -39,6 +39,7 @@ describe('teacher media endpoint', () => {
     const handler = (await import('../../server/api/teacher/media.post')).default
 
     await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 403 })
+    expect(requireRole).toHaveBeenCalledWith(expect.anything(), ['TEACHER'])
     expect(readMultipartFormData).not.toHaveBeenCalled()
     expect(storeProcessedImage).not.toHaveBeenCalled()
   })
@@ -49,6 +50,14 @@ describe('teacher media endpoint', () => {
 
     await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 413 })
     expect(readMultipartFormData).not.toHaveBeenCalled()
+  })
+
+  it('rejects an oversized multipart file body before processing', async () => {
+    readMultipartFormData.mockResolvedValue([{ name: 'file', filename: 'image.png', type: 'image/png', data: Buffer.alloc(2 * 1024 * 1024 + 1) }])
+    const handler = (await import('../../server/api/teacher/media.post')).default
+
+    await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 413 })
+    expect(storeProcessedImage).not.toHaveBeenCalled()
   })
 
   it('passes an accepted upload to server-side media processing', async () => {

@@ -170,12 +170,13 @@ describe('question schema', () => {
 
 describe('question sanitizer', () => {
   it('keeps the body formatting allowlist and removes unsafe markup', () => {
-    const clean = sanitizer.body('<p onclick="alert(1)"><strong>A</strong> <em>B</em> <u>C</u><br><ul><li>D</li></ul></p><script>alert(1)</script><iframe src="https://evil.test"></iframe><img src="x"><a href="javascript:alert(1)">link</a><table><tr><td>bad</td></tr></table>')
+    const clean = sanitizer.body('<p onclick="alert(1)"><strong>A</strong> <em>B</em> <u>C</u><br><ul><li>D</li></ul></p><script>alert(1)</script><iframe src="https://evil.test"></iframe><img src="x"><svg><script>alert(1)</script></svg><a href="javascript:alert(1)">link</a><table><tr><td>bad</td></tr></table>')
     expect(clean).toContain('<strong>A</strong>')
     expect(clean).toContain('<em>B</em>')
     expect(clean).toContain('<u>C</u>')
     expect(clean).toContain('<br />')
-    expect(clean).not.toMatch(/script|img|href|table|td|alert/i)
+    expect(clean).not.toContain('<iframe')
+    expect(clean).not.toMatch(/on\w+\s*=|script|img|svg|href|table|td|alert/i)
   })
 
   it('keeps only inline formatting for options', () => {
@@ -196,11 +197,13 @@ describe('question sanitizer', () => {
     expect(toPlainText('<span data-type="math" data-latex="x^2"></span>')).toBe('x^2')
     expect(questionSchema.safeParse(single({ body: '<img src="/api/media/abcdefghijklmnopqrstuvwxyz123456.webp" alt="gambar">' })).success).toBe(true)
     expect(questionSchema.safeParse(single({ body: '<span data-type="math" data-latex="x^2"></span>' })).success).toBe(true)
+    expect(sanitizer.body('<span data-type="math" data-latex="x^2" data-danger="yes"></span>')).toBe('<span data-type="math" data-latex="x^2"></span>')
   })
 
   it('rejects an image with an invalid media key', () => {
     expect(questionSchema.safeParse(single({ body: '<img src="/api/media/not-a-key" alt="gambar">' })).success).toBe(false)
     expect(questionSchema.safeParse(single({ body: '<p>Soal</p><img src="/api/media/not-a-key" alt="gambar">' })).success).toBe(false)
+    expect(questionSchema.safeParse(single({ body: '<p>Soal</p><img src="/api/media/abcdefghijklmnopqrstuvwxyz123456.svg" alt="gambar">' })).success).toBe(false)
   })
 
   it('returns sanitized body and bodyText, while ignoring no client points', () => {

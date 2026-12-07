@@ -8,12 +8,15 @@ const { getRouterParam, get, getPublicUrl, createStorageDriver } = vi.hoisted(()
 }))
 
 vi.mock('h3', () => ({ setHeader: vi.fn(), getRouterParam, sendRedirect: vi.fn() }))
-vi.mock('../../server/utils/storage', () => ({
-  createStorageDriver,
-  get: get,
-  getPublicUrl,
-  isValidMediaKey: (key: string) => /^[A-Za-z0-9_-]{32}\.webp$/.test(key),
-}))
+vi.mock('../../server/utils/storage', async () => {
+  const actual = await vi.importActual<typeof import('../../server/utils/storage')>('../../server/utils/storage')
+  return {
+    ...actual,
+    createStorageDriver,
+    get,
+    getPublicUrl,
+  }
+})
 
 describe('media route', () => {
   beforeEach(() => {

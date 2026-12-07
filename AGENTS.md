@@ -145,7 +145,7 @@ Tests should exercise the local driver directly and mock the Supabase HTTP clien
 
 ### Math formulas
 
-Formulas are stored as `<span data-type="math" data-latex="...">` with only the `data-latex` attribute retained. LaTeX must be non-empty and no longer than `LATEX_MAX_LENGTH`. Render formulas with KaTeX safe mode/trust disabled; never interpret arbitrary HTML or commands from the formula source.
+Formulas are stored as `<span data-type="math" data-latex="...">`; sanitization retains only the `data-type="math"` and `data-latex` attributes. LaTeX must be non-empty and no longer than `LATEX_MAX_LENGTH`. Render formulas with KaTeX safe mode/trust disabled; never interpret arbitrary HTML or commands from the formula source.
 
 ### Lifecycle and schema changes
 
