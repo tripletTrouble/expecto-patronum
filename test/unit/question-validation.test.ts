@@ -50,6 +50,22 @@ describe('question schema', () => {
     expect(questionSchema.safeParse(input).success).toBe(true)
   })
 
+  it('accepts a formula as body content and includes its source in plain text', () => {
+    const body = '<span data-type="math" data-latex="x^2" data-danger="yes"></span>'
+    const result = questionSchema.safeParse(single({ body }))
+
+    expect(result.success).toBe(true)
+    if (result.success) {
+      const sanitized = sanitizeQuestion(result.data)
+      expect(sanitized.body).toBe('<span data-type="math" data-latex="x^2"></span>')
+      expect(sanitized.bodyText).toContain('x^2')
+    }
+  })
+
+  it('rejects formulas that exceed the LaTeX limit', () => {
+    expect(questionSchema.safeParse(single({ body: `<span data-type="math" data-latex="${'x'.repeat(501)}"></span>` })).success).toBe(false)
+  })
+
   it('rejects empty body content including empty HTML and stripped containers', () => {
     for (const body of ['', '<p></p>', '<p>&nbsp;</p>', ' \n\t ', '<script>alert(1)</script>', '<noscript>alert(1)</noscript>', '<template>alert(1)</template>', '<plaintext>alert(1)']) {
       expect(questionSchema.safeParse(single({ body })).success).toBe(false)

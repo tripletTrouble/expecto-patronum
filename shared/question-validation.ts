@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 export const QUESTION_BODY_MAX_LENGTH = 50_000
 export const QUESTION_OPTION_MAX_LENGTH = 10_000
+export const LATEX_MAX_LENGTH = 500
 
 export const BODY_ALLOWED_TAGS = [
   'p',
@@ -17,9 +18,10 @@ export const BODY_ALLOWED_TAGS = [
   'ul',
   'ol',
   'li',
+  'span',
 ] as const
 
-export const INLINE_ALLOWED_TAGS = ['strong', 'b', 'em', 'i', 'u', 'sub', 'sup'] as const
+export const INLINE_ALLOWED_TAGS = ['strong', 'b', 'em', 'i', 'u', 'sub', 'sup', 'span'] as const
 export const MEDIA_KEY_PATTERN = /^[A-Za-z0-9_-]{32}\.webp$/
 
 export function isValidMediaKey(key: string) {
@@ -62,16 +64,39 @@ function sanitizeContent(html: string, allowedTags: readonly string[], mediaPubl
   const sanitized = sanitizeHtml(`<div>${html}</div>`, {
     ...baseSanitizerOptions,
     allowedTags: ['div', ...(imageAllowed ? ['img'] : []), ...allowedTags],
-    allowedAttributes: imageAllowed ? { img: ['src', 'alt', 'width', 'height'] } : {},
+    allowedAttributes: {
+      ...(imageAllowed ? { img: ['src', 'alt', 'width', 'height'] } : {}),
+      span: ['data-type', 'data-latex'],
+    },
+
   })
   const content = sanitized.startsWith('<div>') && sanitized.endsWith('</div>')
     ? sanitized.slice(5, -6)
     : sanitized
-  if (!mediaPublicUrlPrefix) return content
-  return content.replace(/<img\b[^>]*>/gi, (image) => {
+  const formulas = content.replace(/<span\b([^>]*)>([\s\S]*?)<\/span>/gi, (full, attributes: string, inner: string) => {
+    if (!/\bdata-type=["']math["']/i.test(attributes)) return inner
+    const latex = attributes.match(/\bdata-latex=["']([^"']*)["']/i)?.[1] ?? ''
+    return latex.length <= LATEX_MAX_LENGTH ? `<span data-type="math" data-latex="${escapeAttribute(latex)}"></span>` : ''
+  })
+  if (!mediaPublicUrlPrefix) return formulas
+  return formulas.replace(/<img\b[^>]*>/gi, (image) => {
     const source = image.match(/\bsrc=["']([^"']*)["']/i)?.[1]
     return source && isAllowedMediaSource(source, mediaPublicUrlPrefix) ? image : ''
   })
+}
+
+function escapeAttribute(value: string) {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
+function extractFormulaText(html: string) {
+  return [...html.matchAll(/<span\b[^>]*data-type=["']math["'][^>]*data-latex=["']([^"']*)["'][^>]*>/gi)]
+    .map(match => match[1] ?? '')
+    .join(' ')
 }
 
 function getDefaultMediaPublicUrlPrefix() {
@@ -106,13 +131,13 @@ function decodeHtmlEntities(value: string) {
 }
 
 export function toPlainText(html: string) {
-  return decodeHtmlEntities(html.replace(/<[^>]*>/g, ' '))
+  return decodeHtmlEntities(`${html.replace(/<span\b[^>]*data-type=["']math["'][^>]*>.*?<\/span>/gi, '')} ${extractFormulaText(html)}`.replace(/<[^>]*>/g, ' '))
     .replace(/\s+/g, ' ')
     .trim()
 }
 
 function hasText(html: string) {
-  return toPlainText(html).length > 0 || /<img\b[^>]*>/i.test(html)
+  return toPlainText(html).length > 0 || /<img\b[^>]*>/i.test(html) || /<span\b[^>]*data-type=["']math["'][^>]*>/i.test(html)
 }
 
 const richText = z.string().max(QUESTION_BODY_MAX_LENGTH, 'Teks soal terlalu panjang')

@@ -51,6 +51,16 @@
         <button
           type="button"
           class="rich-text-editor__button"
+          title="Sisipkan rumus"
+          aria-label="Sisipkan rumus"
+          :disabled="disabled"
+          @click="isMathDialogOpen = true"
+        >
+          <span aria-hidden="true">∑</span>
+        </button>
+        <button
+          type="button"
+          class="rich-text-editor__button"
           title="Sisipkan gambar"
           aria-label="Sisipkan gambar"
           :disabled="disabled || isUploading"
@@ -99,6 +109,10 @@
         :data-placeholder="placeholder"
       />
     </template>
+    <MathFormulaDialog
+      v-model:open="isMathDialogOpen"
+      @insert="insertMath"
+    />
   </div>
 </template>
 
@@ -118,6 +132,8 @@ import ListItem from '@tiptap/extension-list-item'
 import { computed, ref, watch } from 'vue'
 
 import { UploadedImage } from './image-extension'
+import { MathFormula } from './math-extension'
+import MathFormulaDialog from './MathFormulaDialog.vue'
 import { uploadImage, type ImageUploadState } from './image-upload'
 import { sanitizeEditorContent, sanitizePastedContent } from './rich-text-editor-utils'
 
@@ -135,6 +151,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 const imageInput = ref<HTMLInputElement | null>(null)
 const uploadState = ref<ImageUploadState>({ progress: 0, error: '' })
 const isUploading = ref(false)
+const isMathDialogOpen = ref(false)
 
 async function insertImage(file: File) {
   isUploading.value = true
@@ -150,6 +167,10 @@ async function insertImage(file: File) {
     isUploading.value = false
     if (imageInput.value) imageInput.value.value = ''
   }
+}
+
+function insertMath(latex: string) {
+  editor.value?.chain().focus().insertContent({ type: 'math', attrs: { latex } }).run()
 }
 
 function selectImage(event: Event) {
@@ -174,6 +195,7 @@ const editor = useEditor({
     OrderedList,
     ListItem,
     UploadedImage,
+    MathFormula,
   ],
   editorProps: {
     attributes: {

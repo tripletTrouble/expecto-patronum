@@ -118,6 +118,17 @@ body::before {
   margin-bottom: 0;
 }
 
+.math-formula {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.math-formula--error {
+  color: rgb(253 164 175);
+  font-size: 0.875rem;
+}
+
 .rich-text-rendered {
   overflow-wrap: anywhere;
   color: white;
