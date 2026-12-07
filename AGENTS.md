@@ -109,7 +109,51 @@ These must hold in every change that touches exams. A change that breaks one is 
 
 ---
 
-## 7. Database Rules
+## 7. M2 Question Bank Conventions
+
+These rules describe the implemented question-bank contract and must remain true in future changes.
+
+### Scoring
+
+`points` is server-derived and client input must never set it. The scoring table is:
+
+| Question type | Stored answer data | Points |
+| --- | --- | --- |
+| `SINGLE` | Options with exactly one `isCorrect: true` | `1` |
+| `MULTIPLE` | Options with one or more `isCorrect: true` | Number of correct options |
+| `TRUE_FALSE` | Statements with `isCorrect: true` or `false` | Number of statements |
+| `MATCHING` | `LEFT` and `RIGHT` options paired by `matchKey` | Number of left-side items |
+
+Question options are stored in `QuestionOption`. `isCorrect` is used for single-choice, multiple-choice, and true/false questions. Matching options store `side` and `matchKey`; matching correctness is represented by the matching keys rather than a client-supplied score.
+
+### Rich text and images
+
+Question bodies and option text are sanitized on the server on every write path. Only the configured HTML allowlist is retained; scripts, event-handler attributes, iframes, unsafe links such as `javascript:`, and unsupported markup are removed. Do not rely on editor-side sanitization for security.
+
+Images must be uploaded to this application’s owned storage and referenced by a valid media key. External URLs, base64/data URLs, SVG images, malformed keys, and another teacher’s media are rejected. Editing or soft-deleting a question must not delete its media object.
+
+`bodyText` is derived from the sanitized body. Empty prose such as `<p></p>` and `&nbsp;` is invalid, while image-only and formula-only content are valid content when their references pass validation.
+
+### Storage drivers
+
+The media storage driver is selected by `STORAGE_DRIVER` and defaults to `local`.
+
+- `local` stores files under `MEDIA_DIRECTORY` (default `.data/media`) and serves them through `/api/media/<key>`.
+- `supabase` uploads to the configured public bucket using `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_STORAGE_BUCKET` (default `media`); media requests redirect to the bucket’s public URL.
+
+Tests should exercise the local driver directly and mock the Supabase HTTP client. Never commit storage credentials. Switch drivers through environment configuration, not code changes.
+
+### Math formulas
+
+Formulas are stored as `<span data-type="math" data-latex="...">` with only the `data-latex` attribute retained. LaTeX must be non-empty and no longer than `LATEX_MAX_LENGTH`. Render formulas with KaTeX safe mode/trust disabled; never interpret arbitrary HTML or commands from the formula source.
+
+### Lifecycle and schema changes
+
+Questions are soft-deleted by setting `deletedAt`; normal reads exclude deleted questions. A category cannot be deleted while it has active questions. When an empty category is deleted, its soft-deleted questions are detached first.
+
+Database constraints and schema changes must be represented in Prisma schema and migrations. Apply migrations before depending on a new database invariant; do not edit a shared database by hand.
+
+## 8. Database Rules
 
 - **Schema changes go through Prisma migrations.** Never edit the database by hand or change `schema.prisma` without creating a migration.
 - **Ask before** any migration that drops, renames, or retypes a column or table, or could lose data.
@@ -120,7 +164,7 @@ These must hold in every change that touches exams. A change that breaks one is 
 
 ---
 
-## 8. Commands
+## 9. Commands
 
 Use **Bun**. Do not use npm, yarn or pnpm, and do not commit their lockfiles.
 
@@ -138,7 +182,7 @@ The Nuxt scaffold provides `dev`, `build`, `generate`, `preview`, `test` and `po
 
 ---
 
-## 9. Ask First
+## 10. Ask First
 
 Stop and ask the human before:
 
@@ -152,7 +196,7 @@ Stop and ask the human before:
 
 ---
 
-## 10. Never Do
+## 11. Never Do
 
 - Never commit secrets, credentials or `.env` files.
 - Never disable, weaken or bypass a security check, validation or test to make something pass.
@@ -164,7 +208,7 @@ Stop and ask the human before:
 
 ---
 
-## 11. Workflow for Coding Agents
+## 12. Workflow for Coding Agents
 
 1. **Understand.** Read the task and the relevant code. If anything is ambiguous, ask.
 2. **Plan briefly.** State what you will change and which files are affected. Keep it short.
@@ -179,7 +223,7 @@ Stop and ask the human before:
 
 ---
 
-## 12. Guidelines for Review Agents
+## 13. Guidelines for Review Agents
 
 When reviewing code (a diff, a PR, or the existing codebase):
 
@@ -205,7 +249,7 @@ When reviewing code (a diff, a PR, or the existing codebase):
 
 ---
 
-## 13. Communication Style
+## 14. Communication Style
 
 - Be concise and direct. Lead with the result.
 - Distinguish clearly between what you verified, what you assumed, and what you did not check.

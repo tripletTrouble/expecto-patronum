@@ -170,7 +170,7 @@ describe('question schema', () => {
 
 describe('question sanitizer', () => {
   it('keeps the body formatting allowlist and removes unsafe markup', () => {
-    const clean = sanitizer.body('<p><strong>A</strong> <em>B</em> <u>C</u><br><ul><li>D</li></ul></p><script>alert(1)</script><img src="x"><a href="javascript:alert(1)">link</a><table><tr><td>bad</td></tr></table>')
+    const clean = sanitizer.body('<p onclick="alert(1)"><strong>A</strong> <em>B</em> <u>C</u><br><ul><li>D</li></ul></p><script>alert(1)</script><iframe src="https://evil.test"></iframe><img src="x"><a href="javascript:alert(1)">link</a><table><tr><td>bad</td></tr></table>')
     expect(clean).toContain('<strong>A</strong>')
     expect(clean).toContain('<em>B</em>')
     expect(clean).toContain('<u>C</u>')
@@ -189,10 +189,13 @@ describe('question sanitizer', () => {
     expect(configured.body('<mark>ditandai</mark><strong>dihapus</strong>')).toBe('<mark>ditandai</mark>')
   })
 
-  it('normalizes plain text and accepts a valid image as content', () => {
+  it('normalizes plain text and treats images and formulas as content', () => {
     expect(toPlainText('<p>  A&nbsp; B </p><br> C')).toBe('A B C')
     expect(toPlainText('<p>&nbsp;</p>')).toBe('')
+    expect(toPlainText('<img src="/api/media/abcdefghijklmnopqrstuvwxyz123456.webp">')).toBe('')
+    expect(toPlainText('<span data-type="math" data-latex="x^2"></span>')).toBe('x^2')
     expect(questionSchema.safeParse(single({ body: '<img src="/api/media/abcdefghijklmnopqrstuvwxyz123456.webp" alt="gambar">' })).success).toBe(true)
+    expect(questionSchema.safeParse(single({ body: '<span data-type="math" data-latex="x^2"></span>' })).success).toBe(true)
   })
 
   it('rejects an image with an invalid media key', () => {
