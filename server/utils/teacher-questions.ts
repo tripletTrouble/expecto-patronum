@@ -44,7 +44,7 @@ export class TeacherQuestionError extends Error {
   }
 }
 
-function getPoints(input: SanitizedQuestion) {
+export function computePoints(input: SanitizedQuestion) {
   if (input.type === 'SINGLE') return 1
   if (input.type === 'MULTIPLE') return input.options.filter(option => option.isCorrect).length
   if (input.type === 'TRUE_FALSE') return input.options.length
@@ -69,7 +69,7 @@ function questionData(input: SanitizedQuestion, teacherId: string) {
     body: input.body,
     bodyText: input.bodyText,
     explanation: input.explanation ?? null,
-    points: getPoints(input),
+    points: computePoints(input),
   }
 }
 

@@ -1,19 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { Prisma } from '../../prisma/generated/prisma/client'
 
-import { deleteTeacherCategory, listTeacherCategories } from '../../server/utils/teacher-categories'
+import { CategoryError, createTeacherCategory, deleteTeacherCategory, listTeacherCategories, renameTeacherCategory } from '../../server/utils/teacher-categories'
 
-const { findMany, findFirst, count, updateMany, deleteCategory, transaction } = vi.hoisted(() => ({
+const { findMany, findFirst, count, updateMany, deleteCategory, transaction, create, update } = vi.hoisted(() => ({
   findMany: vi.fn(),
   findFirst: vi.fn(),
   count: vi.fn(),
   updateMany: vi.fn(),
   deleteCategory: vi.fn(),
   transaction: vi.fn(),
+  create: vi.fn(),
+  update: vi.fn(),
 }))
 
 vi.mock('../../server/utils/prisma', () => ({
   prisma: {
-    category: { findMany, findFirst },
+    category: { findMany, findFirst, create, update },
     question: { count },
     $transaction: transaction,
   },
@@ -66,6 +69,22 @@ describe('teacher categories', () => {
       data: { categoryId: null },
     })
     expect(deleteCategory).toHaveBeenCalledWith({ where: { id: 'cat-1' } })
+  })
+
+  it('maps a duplicate category constraint to a domain error', async () => {
+    create.mockRejectedValue(new Prisma.PrismaClientKnownRequestError('duplicate', { code: 'P2002', clientVersion: 'test' }))
+
+    await expect(createTeacherCategory('teacher-1', 'Aljabar')).rejects.toMatchObject({
+      code: 'DUPLICATE',
+      message: 'Kategori dengan nama tersebut sudah ada',
+    })
+  })
+
+  it('maps a duplicate rename constraint to a domain error', async () => {
+    findFirst.mockResolvedValue({ id: 'cat-1' })
+    update.mockRejectedValue(new Prisma.PrismaClientKnownRequestError('duplicate', { code: 'P2002', clientVersion: 'test' }))
+
+    await expect(renameTeacherCategory('teacher-1', 'cat-1', 'Aljabar')).rejects.toBeInstanceOf(CategoryError)
   })
 
   it('does not operate on another teacher category', async () => {
