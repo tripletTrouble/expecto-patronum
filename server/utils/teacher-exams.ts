@@ -85,6 +85,10 @@ function isUniqueConstraintError(error: unknown) {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
 }
 
+function isRecordNotFoundError(error: unknown) {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025'
+}
+
 async function createWithUniqueCode(teacherId: string, body: ExamBody) {
   for (let attempt = 0; attempt < MAX_CODE_RETRIES; attempt++) {
     try {
@@ -126,17 +130,25 @@ export async function getTeacherExam(teacherId: string, id: string) {
 }
 
 export async function updateTeacherExam(teacherId: string, id: string, body: ExamBody) {
-  const existing = await prisma.exam.findFirst({ where: { id, teacherId }, select: { id: true, status: true } })
-  if (!existing) throw new TeacherExamError('NOT_FOUND', 'Ujian tidak ditemukan')
-  if (existing.status !== 'DRAFT') throw new TeacherExamError('PUBLISHED', 'Ujian yang sudah dipublikasikan tidak dapat diubah')
-
-  return prisma.exam.update({ where: { id }, data: body, select: detailSelect })
+  try {
+    return await prisma.exam.update({ where: { id, teacherId, status: 'DRAFT' }, data: body, select: detailSelect })
+  }
+  catch (error: unknown) {
+    if (!isRecordNotFoundError(error)) throw error
+    const existing = await prisma.exam.findFirst({ where: { id, teacherId }, select: { status: true } })
+    if (!existing) throw new TeacherExamError('NOT_FOUND', 'Ujian tidak ditemukan')
+    throw new TeacherExamError('PUBLISHED', 'Ujian yang sudah dipublikasikan tidak dapat diubah')
+  }
 }
 
 export async function deleteTeacherExam(teacherId: string, id: string) {
-  const existing = await prisma.exam.findFirst({ where: { id, teacherId }, select: { id: true, firstPublishedAt: true } })
-  if (!existing) throw new TeacherExamError('NOT_FOUND', 'Ujian tidak ditemukan')
-  if (existing.firstPublishedAt) throw new TeacherExamError('PUBLISHED', 'Ujian ini sudah pernah dipublikasikan; batalkan publikasi terlebih dahulu')
-
-  await prisma.exam.delete({ where: { id } })
+  try {
+    await prisma.exam.delete({ where: { id, teacherId, firstPublishedAt: null } })
+  }
+  catch (error: unknown) {
+    if (!isRecordNotFoundError(error)) throw error
+    const existing = await prisma.exam.findFirst({ where: { id, teacherId }, select: { firstPublishedAt: true } })
+    if (!existing) throw new TeacherExamError('NOT_FOUND', 'Ujian tidak ditemukan')
+    throw new TeacherExamError('PUBLISHED', 'Ujian ini sudah pernah dipublikasikan; batalkan publikasi terlebih dahulu')
+  }
 }

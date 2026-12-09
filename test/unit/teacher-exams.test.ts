@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { deleteTeacherExam, getTeacherExam, listTeacherExams, TeacherExamError, updateTeacherExam } from '../../server/utils/teacher-exams'
+import { Prisma } from '../../prisma/generated/prisma/client'
+import { createTeacherExam, deleteTeacherExam, getTeacherExam, listTeacherExams, TeacherExamError, updateTeacherExam } from '../../server/utils/teacher-exams'
 
-const { findMany, findFirst, count, update, deleteExam, transaction } = vi.hoisted(() => ({
+const { findMany, findFirst, count, createExam, update, deleteExam, transaction } = vi.hoisted(() => ({
   findMany: vi.fn(),
   findFirst: vi.fn(),
   count: vi.fn(),
+  createExam: vi.fn(),
   update: vi.fn(),
   deleteExam: vi.fn(),
   transaction: vi.fn(),
@@ -13,7 +15,7 @@ const { findMany, findFirst, count, update, deleteExam, transaction } = vi.hoist
 
 vi.mock('../../server/utils/prisma', () => ({
   prisma: {
-    exam: { findMany, findFirst, count, update, delete: deleteExam },
+    exam: { findMany, findFirst, count, create: createExam, update, delete: deleteExam },
     $transaction: transaction,
   },
 }))
@@ -30,6 +32,8 @@ const body = {
 describe('teacher exams', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    update.mockResolvedValue(undefined)
+    deleteExam.mockResolvedValue(undefined)
     transaction.mockImplementation(async (operations: Promise<unknown>[]) => Promise.all(operations))
   })
 
@@ -50,29 +54,63 @@ describe('teacher exams', () => {
     await expect(getTeacherExam('teacher-1', 'exam-2')).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })
 
+  it('returns a teacher exam detail', async () => {
+    const detail = { id: 'exam-1', title: 'Ujian', questions: [] }
+    findFirst.mockResolvedValue(detail)
+
+    await expect(getTeacherExam('teacher-1', 'exam-1')).resolves.toBe(detail)
+    expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'exam-1', teacherId: 'teacher-1' } }))
+  })
+
+  it('creates an exam for the current teacher', async () => {
+    const created = { id: 'exam-1', ...body }
+    createExam.mockResolvedValue(created)
+
+    await expect(createTeacherExam('teacher-1', body)).resolves.toBe(created)
+    expect(createExam).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ teacherId: 'teacher-1', ...body, code: expect.any(String) }),
+    }))
+  })
+
   it('rejects updates to published exams without updating settings', async () => {
+    update.mockRejectedValue(new Prisma.PrismaClientKnownRequestError('missing', { code: 'P2025', clientVersion: '7.10.1' }))
     findFirst.mockResolvedValue({ id: 'exam-1', status: 'PUBLISHED' })
     await expect(updateTeacherExam('teacher-1', 'exam-1', body)).rejects.toMatchObject({ code: 'PUBLISHED' })
-    expect(update).not.toHaveBeenCalled()
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'exam-1', teacherId: 'teacher-1', status: 'DRAFT' } }))
   })
 
   it('updates only the explicitly allowed settings', async () => {
     findFirst.mockResolvedValue({ id: 'exam-1', status: 'DRAFT' })
     update.mockResolvedValue({ id: 'exam-1', ...body })
     await updateTeacherExam('teacher-1', 'exam-1', body)
-    expect(update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'exam-1' }, data: body }))
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'exam-1', teacherId: 'teacher-1', status: 'DRAFT' }, data: body }))
   })
 
   it('rejects deletion after an exam has been published', async () => {
+    deleteExam.mockRejectedValue(new Prisma.PrismaClientKnownRequestError('missing', { code: 'P2025', clientVersion: '7.10.1' }))
     findFirst.mockResolvedValue({ id: 'exam-1', firstPublishedAt: new Date() })
     await expect(deleteTeacherExam('teacher-1', 'exam-1')).rejects.toMatchObject({ code: 'PUBLISHED' })
-    expect(deleteExam).not.toHaveBeenCalled()
+    expect(deleteExam).toHaveBeenCalledWith({ where: { id: 'exam-1', teacherId: 'teacher-1', firstPublishedAt: null } })
   })
 
   it('deletes an exam that has never been published', async () => {
     findFirst.mockResolvedValue({ id: 'exam-1', firstPublishedAt: null })
     await expect(deleteTeacherExam('teacher-1', 'exam-1')).resolves.toBeUndefined()
-    expect(deleteExam).toHaveBeenCalledWith({ where: { id: 'exam-1' } })
+    expect(deleteExam).toHaveBeenCalledWith({ where: { id: 'exam-1', teacherId: 'teacher-1', firstPublishedAt: null } })
+  })
+
+  it('maps a conditional update miss to not found when ownership does not match', async () => {
+    update.mockRejectedValue(new Prisma.PrismaClientKnownRequestError('missing', { code: 'P2025', clientVersion: '7.10.1' }))
+    findFirst.mockResolvedValue(null)
+
+    await expect(updateTeacherExam('teacher-1', 'exam-1', body)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+
+  it('maps a conditional delete miss to a published conflict', async () => {
+    deleteExam.mockRejectedValue(new Prisma.PrismaClientKnownRequestError('missing', { code: 'P2025', clientVersion: '7.10.1' }))
+    findFirst.mockResolvedValue({ firstPublishedAt: new Date() })
+
+    await expect(deleteTeacherExam('teacher-1', 'exam-1')).rejects.toMatchObject({ code: 'PUBLISHED' })
   })
 
   it('exposes the typed domain error', () => {
