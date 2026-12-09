@@ -81,11 +81,11 @@ model Question {
   type       QuestionType
   body       String       @db.Text
   bodyText   String       @db.Text
-  explanation String?      @db.Text
-  points      Decimal      @db.Decimal(10, 2)
-  deletedAt   DateTime?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  explanation String?     @db.Text
+  points     Decimal      @db.Decimal(10, 2)
+  deletedAt  DateTime?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
 
   teacher  User             @relation(fields: [teacherId], references: [id], onDelete: Cascade)
   category Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
@@ -112,7 +112,8 @@ model Exam {
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt
 
-  teacher   User           @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  // Teachers with exams cannot be deleted until their exams are removed.
+  teacher   User           @relation(fields: [teacherId], references: [id], onDelete: Restrict)
   questions ExamQuestion[]
 
   @@index([teacherId])
