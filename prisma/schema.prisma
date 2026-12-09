@@ -29,6 +29,17 @@ enum QuestionType {
   TRUE_FALSE
 }
 
+enum ExamStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum ExamAccess {
+  ACCOUNT_ONLY
+  GUEST_ONLY
+  BOTH
+}
+
 model User {
   id           String     @id @default(cuid())
   name         String
@@ -41,6 +52,7 @@ model User {
   categories Category[]
   questions  Question[]
   media      Media[]
+  exams      Exam[]
 }
 
 model RateLimitCounter {
@@ -78,10 +90,46 @@ model Question {
   teacher  User             @relation(fields: [teacherId], references: [id], onDelete: Cascade)
   category Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   options  QuestionOption[]
+  exams    ExamQuestion[]
 
   @@index([teacherId])
   @@index([categoryId])
   @@index([deletedAt])
+}
+
+model Exam {
+  id               String     @id @default(cuid())
+  teacherId        String
+  title            String
+  description      String?
+  code             String     @unique
+  durationMin      Int
+  access           ExamAccess @default(BOTH)
+  shuffleQuestions Boolean    @default(false)
+  shuffleOptions   Boolean    @default(false)
+  status           ExamStatus @default(DRAFT)
+  firstPublishedAt DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  // Teachers with exams cannot be deleted until their exams are removed.
+  teacher   User           @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  questions ExamQuestion[]
+
+  @@index([teacherId])
+}
+
+// `order` is intentionally non-unique; reordering rewrites the complete list in one transaction.
+model ExamQuestion {
+  examId     String
+  questionId String
+  order      Int
+
+  exam     Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@id([examId, questionId])
+  @@index([questionId])
 }
 
 model QuestionOption {
