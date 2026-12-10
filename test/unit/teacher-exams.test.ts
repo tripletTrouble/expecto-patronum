@@ -72,6 +72,26 @@ describe('teacher exams', () => {
     }))
   })
 
+  it('retries exam creation after a code collision', async () => {
+    const collision = new Prisma.PrismaClientKnownRequestError('duplicate', { code: 'P2002', clientVersion: '7.10.1' })
+    createExam.mockRejectedValueOnce(collision).mockResolvedValueOnce({ id: 'exam-1', ...body })
+
+    await expect(createTeacherExam('teacher-1', body)).resolves.toMatchObject({ id: 'exam-1' })
+    expect(createExam).toHaveBeenCalledTimes(2)
+  })
+
+  it('fails and logs after the collision retry limit', async () => {
+    const collision = new Prisma.PrismaClientKnownRequestError('duplicate', { code: 'P2002', clientVersion: '7.10.1' })
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    createExam.mockRejectedValue(collision)
+
+    await expect(createTeacherExam('teacher-1', body)).rejects.toMatchObject({ code: 'CODE_UNAVAILABLE' })
+    expect(createExam).toHaveBeenCalledTimes(5)
+    expect(errorSpy).toHaveBeenCalledWith('exam code generation exhausted after database collisions')
+
+    errorSpy.mockRestore()
+  })
+
   it('rejects updates to published exams without updating settings', async () => {
     update.mockRejectedValue(new Prisma.PrismaClientKnownRequestError('missing', { code: 'P2025', clientVersion: '7.10.1' }))
     findFirst.mockResolvedValue({ id: 'exam-1', status: 'PUBLISHED' })

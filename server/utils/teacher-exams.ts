@@ -99,7 +99,10 @@ async function createWithUniqueCode(teacherId: string, body: ExamBody) {
     }
     catch (error: unknown) {
       if (!isUniqueConstraintError(error)) throw error
-      if (attempt === MAX_CODE_RETRIES - 1) throw new TeacherExamError('CODE_UNAVAILABLE', 'Kode ujian tidak dapat dibuat')
+      if (attempt === MAX_CODE_RETRIES - 1) {
+        console.error('exam code generation exhausted after database collisions')
+        throw new TeacherExamError('CODE_UNAVAILABLE', 'Kode ujian tidak dapat dibuat')
+      }
     }
   }
   throw new TeacherExamError('CODE_UNAVAILABLE', 'Kode ujian tidak dapat dibuat')
