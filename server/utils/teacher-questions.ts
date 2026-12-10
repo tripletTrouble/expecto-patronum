@@ -38,7 +38,7 @@ const questionSelect = {
 } as const
 
 export class TeacherQuestionError extends Error {
-  constructor(public readonly code: 'NOT_FOUND' | 'CATEGORY_NOT_FOUND', message: string) {
+  constructor(public readonly code: 'NOT_FOUND' | 'CATEGORY_NOT_FOUND' | 'IN_USE', message: string) {
     super(message)
     this.name = 'TeacherQuestionError'
   }
@@ -137,6 +137,11 @@ export async function updateTeacherQuestion(teacherId: string, id: string, input
 }
 
 export async function deleteTeacherQuestion(teacherId: string, id: string) {
-  const result = await prisma.question.updateMany({ where: { id, teacherId, deletedAt: null }, data: { deletedAt: new Date() } })
-  if (result.count === 0) throw new TeacherQuestionError('NOT_FOUND', 'Soal tidak ditemukan')
+  await prisma.$transaction(async (transaction) => {
+    const question = await transaction.question.findFirst({ where: { id, teacherId, deletedAt: null }, select: { id: true } })
+    if (!question) throw new TeacherQuestionError('NOT_FOUND', 'Soal tidak ditemukan')
+    const usage = await transaction.examQuestion.findFirst({ where: { questionId: id }, select: { examId: true } })
+    if (usage) throw new TeacherQuestionError('IN_USE', 'Soal yang digunakan dalam ujian tidak dapat dihapus')
+    await transaction.question.update({ where: { id }, data: { deletedAt: new Date() } })
+  })
 }

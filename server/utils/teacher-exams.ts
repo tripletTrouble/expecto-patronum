@@ -3,8 +3,10 @@ import { z } from 'zod'
 
 import { generateExamCode } from './exam-code'
 import { prisma } from './prisma'
+import { computePoints } from './teacher-questions'
 
 const MAX_CODE_RETRIES = 5
+export const MAX_EXAM_QUESTIONS = 100
 
 export const examIdSchema = z.object({ id: z.string().cuid() }).strict()
 
@@ -21,6 +23,10 @@ export const examQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 }).strict()
+
+export const examQuestionsSchema = z.array(z.string().cuid()).max(MAX_EXAM_QUESTIONS, `Ujian tidak dapat memiliki lebih dari ${MAX_EXAM_QUESTIONS} soal`).superRefine((ids, context) => {
+  if (new Set(ids).size !== ids.length) context.addIssue({ code: 'custom', message: 'Soal tidak boleh dipilih lebih dari sekali' })
+})
 
 const listSelect = {
   id: true,
@@ -70,7 +76,7 @@ const detailSelect = {
 
 export class TeacherExamError extends Error {
   constructor(
-    public readonly code: 'NOT_FOUND' | 'PUBLISHED' | 'CODE_UNAVAILABLE',
+    public readonly code: 'NOT_FOUND' | 'PUBLISHED' | 'CODE_UNAVAILABLE' | 'QUESTION_NOT_FOUND' | 'QUESTIONS_IN_USE',
     message: string,
   ) {
     super(message)
@@ -80,6 +86,7 @@ export class TeacherExamError extends Error {
 
 type ExamBody = z.infer<typeof examBodySchema>
 type ExamQuery = z.infer<typeof examQuerySchema>
+type ExamQuestions = z.infer<typeof examQuestionsSchema>
 
 function isUniqueConstraintError(error: unknown) {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
@@ -154,4 +161,46 @@ export async function deleteTeacherExam(teacherId: string, id: string) {
     if (!existing) throw new TeacherExamError('NOT_FOUND', 'Ujian tidak ditemukan')
     throw new TeacherExamError('PUBLISHED', 'Ujian ini sudah pernah dipublikasikan; batalkan publikasi terlebih dahulu')
   }
+}
+
+function questionPreview(bodyText: string) {
+  return bodyText.length > 160 ? `${bodyText.slice(0, 157)}...` : bodyText
+}
+
+export async function setTeacherExamQuestions(teacherId: string, examId: string, questionIds: ExamQuestions) {
+  const exam = await prisma.exam.findFirst({ where: { id: examId, teacherId }, select: { status: true } })
+  if (!exam) throw new TeacherExamError('NOT_FOUND', 'Ujian tidak ditemukan')
+  if (exam.status !== 'DRAFT') throw new TeacherExamError('PUBLISHED', 'Ujian yang sudah dipublikasikan tidak dapat diubah')
+
+  return prisma.$transaction(async (transaction) => {
+    const questions = await transaction.question.findMany({
+      where: { id: { in: questionIds }, teacherId, deletedAt: null },
+      select: {
+        id: true,
+        type: true,
+        bodyText: true,
+        options: { select: { isCorrect: true, side: true } },
+      },
+    })
+    if (questions.length !== questionIds.length) throw new TeacherExamError('QUESTION_NOT_FOUND', 'Salah satu soal tidak ditemukan atau bukan milik Anda')
+
+    const byId = new Map(questions.map(question => [question.id, question]))
+    await transaction.examQuestion.deleteMany({ where: { examId } })
+    if (questionIds.length > 0) {
+      await transaction.examQuestion.createMany({
+        data: questionIds.map((questionId, index) => ({ examId, questionId, order: index + 1 })),
+      })
+    }
+
+    return {
+      questions: questionIds.map((questionId) => {
+        const question = byId.get(questionId)!
+        return { id: question.id, type: question.type, preview: questionPreview(question.bodyText) }
+      }),
+      totalScore: questionIds.reduce((total, questionId) => {
+        const question = byId.get(questionId)!
+        return total + computePoints({ type: question.type, options: question.options } as never)
+      }, 0),
+    }
+  })
 }

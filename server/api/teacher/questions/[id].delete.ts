@@ -12,7 +12,10 @@ export default defineEventHandler(async (event) => {
     return { success: true }
   }
   catch (error: unknown) {
-    if (error instanceof TeacherQuestionError) throw createError({ statusCode: 404, statusMessage: 'Not Found', message: error.message })
+    if (error instanceof TeacherQuestionError) {
+      if (error.code === 'IN_USE') throw createError({ statusCode: 409, statusMessage: 'Conflict', message: error.message })
+      throw createError({ statusCode: 404, statusMessage: 'Not Found', message: error.message })
+    }
     throw error
   }
 })
