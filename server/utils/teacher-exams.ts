@@ -130,7 +130,20 @@ export async function listTeacherExams(teacherId: string, query: ExamQuery) {
 export async function getTeacherExam(teacherId: string, id: string) {
   const exam = await prisma.exam.findFirst({ where: { id, teacherId }, select: detailSelect })
   if (!exam) throw new TeacherExamError('NOT_FOUND', 'Ujian tidak ditemukan')
-  return exam
+  return {
+    ...exam,
+    questions: exam.questions.map(({ questionId, order, question }) => ({
+      id: questionId,
+      order,
+      type: question.type,
+      body: question.body,
+      bodyText: question.bodyText,
+      points: Number(question.points),
+      options: question.options,
+    })),
+    questionCount: exam.questions.length,
+    totalScore: exam.questions.reduce((total, item) => total + Number(item.question.points), 0),
+  }
 }
 
 export async function updateTeacherExam(teacherId: string, id: string, body: ExamBody) {
