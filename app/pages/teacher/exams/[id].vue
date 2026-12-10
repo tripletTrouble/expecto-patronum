@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ExamSettingsForm from '../../../components/teacher/exams/ExamSettingsForm.vue'
 import type { ExamSettings } from '#shared/exam-settings'
+import { examErrorDetails } from '../../../utils/exam-error'
 
 definePageMeta({ layout: 'dashboard' })
 
@@ -40,7 +41,11 @@ async function updateExam(values: ExamSettings) {
     exam.value = await $fetch<ExamDetail>(`/api/teacher/exams/${examId}`, { method: 'PATCH', body: values })
   }
   catch (error: unknown) {
-    errorMessage.value = messageFrom(error, 'Ujian belum dapat disimpan. Silakan coba lagi.')
+    const details = examErrorDetails(error)
+    errorMessage.value = details.message === 'Ujian belum dapat disimpan. Silakan periksa kembali isian Anda.'
+      ? messageFrom(error, details.message)
+      : details.message
+    fieldErrors.value = details.fields
   }
   finally {
     isSubmitting.value = false

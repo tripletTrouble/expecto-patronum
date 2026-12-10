@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ExamSettingsForm from '../../../components/teacher/exams/ExamSettingsForm.vue'
 import type { ExamSettings } from '#shared/exam-settings'
+import { examErrorDetails } from '../../../utils/exam-error'
 
 definePageMeta({ layout: 'dashboard' })
 useHead({ title: 'Buat ujian - Expecto Patronum' })
@@ -8,13 +9,6 @@ useHead({ title: 'Buat ujian - Expecto Patronum' })
 const isSubmitting = ref(false)
 const errorMessage = ref('')
 const fieldErrors = ref<Record<string, string>>({})
-
-function errorDetails(error: unknown) {
-  if (!error || typeof error !== 'object' || !('data' in error)) return { message: 'Ujian belum dapat disimpan. Silakan periksa kembali isian Anda.', fields: {} }
-  const data = error.data as { message?: string, data?: { fieldErrors?: Record<string, string[]> } } | undefined
-  const fields = Object.fromEntries(Object.entries(data?.data?.fieldErrors ?? {}).map(([key, messages]) => [key, messages[0] ?? 'Data tidak valid']))
-  return { message: data?.message ?? 'Ujian belum dapat disimpan. Silakan periksa kembali isian Anda.', fields }
-}
 
 async function createExam(values: ExamSettings) {
   isSubmitting.value = true
@@ -25,7 +19,7 @@ async function createExam(values: ExamSettings) {
     await navigateTo(`/teacher/exams/${exam.id}`)
   }
   catch (error: unknown) {
-    const details = errorDetails(error)
+    const details = examErrorDetails(error)
     errorMessage.value = details.message
     fieldErrors.value = details.fields
   }
