@@ -96,6 +96,12 @@ describe('teacher question endpoints', () => {
     await expect(deleteHandler({} as never)).rejects.toMatchObject({ statusCode: 404 })
   })
 
+  it('maps deletion of a question used by an exam to a conflict', async () => {
+    deleteTeacherQuestion.mockRejectedValue(new TeacherQuestionError('IN_USE', 'Soal sedang digunakan'))
+    const handler = (await import('../../server/api/teacher/questions/[id].delete')).default
+    await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 409 })
+  })
+
   it('rejects an invalid question ID before calling the utility', async () => {
     getRouterParam.mockReturnValue('not-a-cuid')
     const handler = (await import('../../server/api/teacher/questions/[id].delete')).default

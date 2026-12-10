@@ -12,6 +12,7 @@ const {
   getTeacherExam,
   updateTeacherExam,
   deleteTeacherExam,
+  setTeacherExamQuestions,
 } = vi.hoisted(() => ({
   getQuery: vi.fn(),
   getRouterParam: vi.fn(),
@@ -22,13 +23,14 @@ const {
   getTeacherExam: vi.fn(),
   updateTeacherExam: vi.fn(),
   deleteTeacherExam: vi.fn(),
+  setTeacherExamQuestions: vi.fn(),
 }))
 
 vi.mock('h3', () => ({ getQuery, getRouterParam, readBody }))
 vi.mock('../../server/utils/require-role', () => ({ requireRole }))
 vi.mock('../../server/utils/teacher-exams', async () => {
   const actual = await vi.importActual<typeof import('../../server/utils/teacher-exams')>('../../server/utils/teacher-exams')
-  return { ...actual, listTeacherExams, createTeacherExam, getTeacherExam, updateTeacherExam, deleteTeacherExam }
+  return { ...actual, listTeacherExams, createTeacherExam, getTeacherExam, updateTeacherExam, deleteTeacherExam, setTeacherExamQuestions }
 })
 
 const examId = 'ckz5h0p8x0000s0m4b3q7r2k1'
@@ -94,5 +96,16 @@ describe('teacher exam endpoints', () => {
     updateTeacherExam.mockRejectedValue(new TeacherExamError('PUBLISHED', 'Tidak dapat diubah'))
     const updateHandler = (await import('../../server/api/teacher/exams/[id].patch')).default
     await expect(updateHandler({} as never)).rejects.toMatchObject({ statusCode: 409 })
+  })
+
+  it('requires a teacher and validates the full question list endpoint', async () => {
+    setTeacherExamQuestions.mockResolvedValue({ questions: [], totalScore: 0 })
+    const handler = (await import('../../server/api/teacher/exams/[id]/questions.put')).default
+    readBody.mockResolvedValue([examId])
+    await handler({} as never)
+    expect(setTeacherExamQuestions).toHaveBeenCalledWith('teacher-1', examId, [examId])
+
+    readBody.mockResolvedValue({ questionIds: [examId] })
+    await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400 })
   })
 })

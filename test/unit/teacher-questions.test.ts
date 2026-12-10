@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { computePoints, deleteTeacherQuestion, listTeacherQuestions, updateTeacherQuestion } from '../../server/utils/teacher-questions'
 
-const { findMany, count, findFirst, updateMany, transaction, update, deleteMany, validateTeacherQuestion } = vi.hoisted(() => ({
+const { findMany, count, findFirst, updateMany, transaction, update, deleteMany, validateTeacherQuestion, examQuestionFindFirst } = vi.hoisted(() => ({
   findMany: vi.fn(),
   count: vi.fn(),
   findFirst: vi.fn(),
@@ -11,11 +11,13 @@ const { findMany, count, findFirst, updateMany, transaction, update, deleteMany,
   update: vi.fn(),
   deleteMany: vi.fn(),
   validateTeacherQuestion: vi.fn(),
+  examQuestionFindFirst: vi.fn(),
 }))
 
 vi.mock('../../server/utils/prisma', () => ({
   prisma: {
-    question: { findMany, count, findFirst, updateMany, create: vi.fn() },
+    question: { findMany, count, findFirst, updateMany, update, create: vi.fn() },
+    examQuestion: { findFirst: examQuestionFindFirst },
     $transaction: transaction,
   },
 }))
@@ -49,6 +51,7 @@ describe('teacher questions', () => {
     vi.clearAllMocks()
     transaction.mockImplementation(async (callback: (client: unknown) => unknown) => callback({
       question: { findFirst, update },
+      examQuestion: { findFirst: examQuestionFindFirst },
       questionOption: { deleteMany },
     }))
   })
@@ -71,13 +74,10 @@ describe('teacher questions', () => {
   })
 
   it('does not soft-delete another teacher question', async () => {
-    updateMany.mockResolvedValue({ count: 0 })
+    findFirst.mockResolvedValue(null)
 
     await expect(deleteTeacherQuestion('teacher-1', 'question-2')).rejects.toMatchObject({ code: 'NOT_FOUND' })
-    expect(updateMany).toHaveBeenCalledWith({
-      where: { id: 'question-2', teacherId: 'teacher-1', deletedAt: null },
-      data: { deletedAt: expect.any(Date) },
-    })
+    expect(update).not.toHaveBeenCalled()
   })
 
   it('replaces options inside one transaction after validation', async () => {
