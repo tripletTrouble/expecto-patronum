@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
   const idResult = examIdSchema.safeParse({ id: getRouterParam(event, 'id') })
   if (!idResult.success) throw createError({ statusCode: 400, statusMessage: 'Bad Request', message: 'ID ujian tidak valid' })
   const bodyResult = examBodySchema.safeParse(await readBody(event))
-  if (!bodyResult.success) throw createError({ statusCode: 400, statusMessage: 'Bad Request', message: bodyResult.error.issues[0]?.message ?? 'Data ujian tidak valid' })
+  if (!bodyResult.success) throw createError({ statusCode: 400, statusMessage: 'Bad Request', message: bodyResult.error.issues[0]?.message ?? 'Data ujian tidak valid', data: { fieldErrors: bodyResult.error.flatten().fieldErrors } })
   try {
     return await updateTeacherExam(teacher.id, idResult.data.id, bodyResult.data)
   }
