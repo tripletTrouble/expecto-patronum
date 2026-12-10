@@ -80,7 +80,7 @@ describe('teacher exams', () => {
     expect(createExam).toHaveBeenCalledTimes(2)
   })
 
-  it('fails and logs after the code collision retry limit', async () => {
+  it('fails and logs after the collision retry limit', async () => {
     const collision = new Prisma.PrismaClientKnownRequestError('duplicate', { code: 'P2002', clientVersion: '7.10.1' })
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     createExam.mockRejectedValue(collision)
