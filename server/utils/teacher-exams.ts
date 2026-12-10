@@ -1,0 +1,154 @@
+import { Prisma } from '../../prisma/generated/prisma/client'
+import { z } from 'zod'
+
+import { generateExamCode } from './exam-code'
+import { prisma } from './prisma'
+
+const MAX_CODE_RETRIES = 5
+
+export const examIdSchema = z.object({ id: z.string().cuid() }).strict()
+
+export const examBodySchema = z.object({
+  title: z.string().trim().min(1, 'Judul ujian wajib diisi').max(200, 'Judul ujian terlalu panjang'),
+  description: z.string().trim().max(2000, 'Deskripsi ujian terlalu panjang').nullable().optional(),
+  durationMin: z.number().int().min(1, 'Durasi ujian minimal 1 menit').max(480, 'Durasi ujian maksimal 480 menit'),
+  access: z.enum(['ACCOUNT_ONLY', 'GUEST_ONLY', 'BOTH']),
+  shuffleQuestions: z.boolean(),
+  shuffleOptions: z.boolean(),
+}).strict()
+
+export const examQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+}).strict()
+
+const listSelect = {
+  id: true,
+  title: true,
+  status: true,
+  code: true,
+  durationMin: true,
+  updatedAt: true,
+  _count: { select: { questions: true } },
+} as const
+
+const detailSelect = {
+  id: true,
+  title: true,
+  description: true,
+  code: true,
+  durationMin: true,
+  access: true,
+  shuffleQuestions: true,
+  shuffleOptions: true,
+  status: true,
+  firstPublishedAt: true,
+  createdAt: true,
+  updatedAt: true,
+  questions: {
+    orderBy: { order: 'asc' as const },
+    select: {
+      questionId: true,
+      order: true,
+      question: {
+        select: {
+          id: true,
+          type: true,
+          body: true,
+          bodyText: true,
+          explanation: true,
+          points: true,
+          options: {
+            orderBy: { sortOrder: 'asc' as const },
+            select: { id: true, text: true, isCorrect: true, side: true, matchKey: true, sortOrder: true },
+          },
+        },
+      },
+    },
+  },
+} as const
+
+export class TeacherExamError extends Error {
+  constructor(
+    public readonly code: 'NOT_FOUND' | 'PUBLISHED' | 'CODE_UNAVAILABLE',
+    message: string,
+  ) {
+    super(message)
+    this.name = 'TeacherExamError'
+  }
+}
+
+type ExamBody = z.infer<typeof examBodySchema>
+type ExamQuery = z.infer<typeof examQuerySchema>
+
+function isUniqueConstraintError(error: unknown) {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
+}
+
+function isRecordNotFoundError(error: unknown) {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025'
+}
+
+async function createWithUniqueCode(teacherId: string, body: ExamBody) {
+  for (let attempt = 0; attempt < MAX_CODE_RETRIES; attempt++) {
+    try {
+      return await prisma.exam.create({
+        data: { teacherId, ...body, code: generateExamCode() },
+        select: detailSelect,
+      })
+    }
+    catch (error: unknown) {
+      if (!isUniqueConstraintError(error)) throw error
+      if (attempt === MAX_CODE_RETRIES - 1) throw new TeacherExamError('CODE_UNAVAILABLE', 'Kode ujian tidak dapat dibuat')
+    }
+  }
+  throw new TeacherExamError('CODE_UNAVAILABLE', 'Kode ujian tidak dapat dibuat')
+}
+
+export async function createTeacherExam(teacherId: string, body: ExamBody) {
+  return createWithUniqueCode(teacherId, body)
+}
+
+export async function listTeacherExams(teacherId: string, query: ExamQuery) {
+  const skip = (query.page - 1) * query.pageSize
+  const where = { teacherId }
+  const [exams, total] = await prisma.$transaction([
+    prisma.exam.findMany({ where, orderBy: { updatedAt: 'desc' }, skip, take: query.pageSize, select: listSelect }),
+    prisma.exam.count({ where }),
+  ])
+
+  return {
+    data: exams.map(({ _count, ...exam }) => ({ ...exam, questionCount: _count.questions })),
+    pagination: { page: query.page, pageSize: query.pageSize, total, totalPages: Math.ceil(total / query.pageSize) },
+  }
+}
+
+export async function getTeacherExam(teacherId: string, id: string) {
+  const exam = await prisma.exam.findFirst({ where: { id, teacherId }, select: detailSelect })
+  if (!exam) throw new TeacherExamError('NOT_FOUND', 'Ujian tidak ditemukan')
+  return exam
+}
+
+export async function updateTeacherExam(teacherId: string, id: string, body: ExamBody) {
+  try {
+    return await prisma.exam.update({ where: { id, teacherId, status: 'DRAFT' }, data: body, select: detailSelect })
+  }
+  catch (error: unknown) {
+    if (!isRecordNotFoundError(error)) throw error
+    const existing = await prisma.exam.findFirst({ where: { id, teacherId }, select: { status: true } })
+    if (!existing) throw new TeacherExamError('NOT_FOUND', 'Ujian tidak ditemukan')
+    throw new TeacherExamError('PUBLISHED', 'Ujian yang sudah dipublikasikan tidak dapat diubah')
+  }
+}
+
+export async function deleteTeacherExam(teacherId: string, id: string) {
+  try {
+    await prisma.exam.delete({ where: { id, teacherId, firstPublishedAt: null } })
+  }
+  catch (error: unknown) {
+    if (!isRecordNotFoundError(error)) throw error
+    const existing = await prisma.exam.findFirst({ where: { id, teacherId }, select: { firstPublishedAt: true } })
+    if (!existing) throw new TeacherExamError('NOT_FOUND', 'Ujian tidak ditemukan')
+    throw new TeacherExamError('PUBLISHED', 'Ujian ini sudah pernah dipublikasikan; batalkan publikasi terlebih dahulu')
+  }
+}
