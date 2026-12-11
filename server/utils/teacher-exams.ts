@@ -70,12 +70,38 @@ const detailSelect = {
 
 export class TeacherExamError extends Error {
   constructor(
-    public readonly code: 'NOT_FOUND' | 'PUBLISHED' | 'CODE_UNAVAILABLE' | 'QUESTION_NOT_FOUND' | 'QUESTIONS_IN_USE',
+    public readonly code: 'NOT_FOUND' | 'PUBLISHED' | 'CODE_UNAVAILABLE' | 'QUESTION_NOT_FOUND' | 'QUESTIONS_IN_USE' | 'INVALID_FOR_PUBLICATION',
     message: string,
   ) {
     super(message)
     this.name = 'TeacherExamError'
   }
+}
+
+export type PublicationProblem = { code: 'NO_QUESTIONS' | 'INVALID_DURATION' | 'QUESTION_NOT_FOUND', message: string }
+
+export async function publishTeacherExam(teacherId: string, id: string) {
+  const exam = await prisma.exam.findFirst({
+    where: { id, teacherId },
+    select: { status: true, durationMin: true, firstPublishedAt: true, questions: { select: { questionId: true, question: { select: { id: true, teacherId: true, deletedAt: true } } } } },
+  })
+  if (!exam) throw new TeacherExamError('NOT_FOUND', 'Ujian tidak ditemukan')
+  const problems: PublicationProblem[] = []
+  if (exam.questions.length === 0) problems.push({ code: 'NO_QUESTIONS', message: 'Ujian harus memiliki setidaknya satu soal' })
+  if (exam.durationMin < 1 || exam.durationMin > 480) problems.push({ code: 'INVALID_DURATION', message: 'Durasi ujian harus antara 1 dan 480 menit' })
+  if (exam.questions.some(({ question }) => !question || question.teacherId !== teacherId || question.deletedAt !== null)) problems.push({ code: 'QUESTION_NOT_FOUND', message: 'Salah satu soal tidak ditemukan atau bukan milik Anda' })
+  if (problems.length > 0) throw new TeacherExamError('INVALID_FOR_PUBLICATION', JSON.stringify(problems))
+  return prisma.exam.update({
+    where: { id, teacherId },
+    data: { status: 'PUBLISHED', ...(exam.firstPublishedAt ? {} : { firstPublishedAt: new Date() }) },
+    select: { id: true, status: true, firstPublishedAt: true },
+  })
+}
+
+export async function unpublishTeacherExam(teacherId: string, id: string) {
+  const exam = await prisma.exam.findFirst({ where: { id, teacherId }, select: { id: true } })
+  if (!exam) throw new TeacherExamError('NOT_FOUND', 'Ujian tidak ditemukan')
+  return prisma.exam.update({ where: { id, teacherId }, data: { status: 'DRAFT' }, select: { id: true, status: true, firstPublishedAt: true } })
 }
 
 type ExamBody = z.infer<typeof examBodySchema>

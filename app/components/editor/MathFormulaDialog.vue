@@ -30,13 +30,14 @@
           <p class="mb-2 text-xs font-medium uppercase tracking-wide text-indigo-200">
             Pratinjau
           </p>
-          <!-- KaTeX output is generated locally with trust disabled. -->
-          <!-- eslint-disable-next-line vue/no-v-html -->
+          <!-- KaTeX output is generated locally with trust disabled. The renderer validates the source and disables KaTeX trust. -->
+          <!-- eslint-disable vue/no-v-html -->
           <div
             v-if="preview.success"
             class="math-preview"
             v-html="preview.html"
           />
+          <!-- eslint-enable vue/no-v-html -->
           <p
             v-else
             class="text-sm text-red-300"

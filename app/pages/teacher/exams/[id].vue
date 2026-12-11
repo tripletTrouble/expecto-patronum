@@ -47,6 +47,10 @@ const questionError = ref('')
 const questionsSaved = ref(true)
 const previewQuestion = ref<Question | null>(null)
 const isPreviewOpen = ref(false)
+const isPublicationModalOpen = ref(false)
+const publicationAction = ref<'publish' | 'unpublish'>('publish')
+const publicationProblems = ref<string[]>([])
+const isPublishing = ref(false)
 
 useHead(() => ({ title: `${exam.value?.title ?? 'Ujian'} - Expecto Patronum` }))
 
@@ -180,6 +184,29 @@ async function updateExam(values: ExamSettings) {
   }
 }
 
+function openPublicationConfirmation(action: 'publish' | 'unpublish') {
+  publicationAction.value = action
+  publicationProblems.value = []
+  isPublicationModalOpen.value = true
+}
+
+async function confirmPublication() {
+  isPublishing.value = true
+  publicationProblems.value = []
+  try {
+    await $fetch(`/api/teacher/exams/${examId}/${publicationAction.value}`, { method: 'POST' })
+    isPublicationModalOpen.value = false
+    await loadExam()
+  }
+  catch (error: unknown) {
+    const data = error && typeof error === 'object' && 'data' in error ? error.data as { problems?: Array<{ message: string }>, message?: string } : undefined
+    publicationProblems.value = data?.problems?.map(problem => problem.message) ?? [data?.message ?? 'Perubahan status ujian belum dapat disimpan.']
+  }
+  finally {
+    isPublishing.value = false
+  }
+}
+
 await loadExam()
 if (exam.value) await loadQuestionBank()
 </script>
@@ -208,6 +235,14 @@ if (exam.value) await loadQuestionBank()
       >
         {{ exam.status === 'DRAFT' ? 'Draf' : 'Terpublikasi' }}
       </UBadge>
+      <UButton
+        v-if="exam"
+        :color="exam.status === 'DRAFT' ? 'primary' : 'warning'"
+        :disabled="isPublishing"
+        @click="openPublicationConfirmation(exam.status === 'DRAFT' ? 'publish' : 'unpublish')"
+      >
+        {{ exam.status === 'DRAFT' ? 'Publikasikan' : 'Batalkan publikasi' }}
+      </UButton>
     </div>
 
     <UAlert
@@ -435,6 +470,51 @@ if (exam.value) await loadQuestionBank()
           v-if="previewQuestion"
           :question="previewQuestion"
         />
+      </template>
+    </UModal>
+
+    <UModal
+      v-model:open="isPublicationModalOpen"
+      :title="publicationAction === 'publish' ? 'Publikasikan ujian?' : 'Batalkan publikasi ujian?'"
+    >
+      <template #body>
+        <div class="space-y-4">
+          <p class="text-sm text-muted">
+            {{ publicationAction === 'publish'
+              ? 'Ujian akan dapat diakses peserta dan pengaturan serta daftar soalnya tidak dapat diubah sampai publikasi dibatalkan.'
+              : 'Ujian tidak akan dapat diakses untuk percobaan baru. Ujian kembali menjadi draf dan dapat diubah.' }}
+          </p>
+          <UAlert
+            v-if="publicationProblems.length"
+            color="error"
+            title="Ujian belum dapat dipublikasikan"
+            role="alert"
+          >
+            <ul class="list-disc space-y-1 pl-5 text-sm">
+              <li
+                v-for="problem in publicationProblems"
+                :key="problem"
+              >
+                {{ problem }}
+              </li>
+            </ul>
+          </UAlert>
+          <div class="flex justify-end gap-2">
+            <UButton
+              color="neutral"
+              variant="ghost"
+              @click="isPublicationModalOpen = false"
+            >
+              Batal
+            </UButton>
+            <UButton
+              :loading="isPublishing"
+              @click="confirmPublication"
+            >
+              {{ publicationAction === 'publish' ? 'Publikasikan' : 'Batalkan publikasi' }}
+            </UButton>
+          </div>
+        </div>
       </template>
     </UModal>
   </section>
