@@ -21,6 +21,10 @@ export const rateLimitConfig = {
     email: { limit: 30, windowMs: 60 * 60 * 1000 },
     ip: { limit: 100, windowMs: 60 * 60 * 1000 },
   },
+  publicExamInfo: {
+    email: { limit: 30, windowMs: 15 * 60 * 1000 },
+    ip: { limit: 100, windowMs: 15 * 60 * 1000 },
+  },
 } as const
 
 export type RateLimitAction = keyof typeof rateLimitConfig
@@ -93,11 +97,11 @@ async function consume(key: string, limit: number, windowMs: number, now: Date):
 export async function enforceRateLimit(
   event: H3Event,
   action: RateLimitAction,
-  email: string,
+  identifier: string,
   now = new Date(),
 ): Promise<void> {
   const config = rateLimitConfig[action]
-  const emailAllowed = await consume(`${action}:email:${email}`, config.email.limit, config.email.windowMs, now)
+  const emailAllowed = await consume(`${action}:email:${identifier}`, config.email.limit, config.email.windowMs, now)
 
   if (!emailAllowed) {
     throw new RateLimitExceededError()
