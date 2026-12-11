@@ -20,6 +20,7 @@ export default defineNuxtConfig({
     supabaseBucket: process.env.SUPABASE_STORAGE_BUCKET ?? 'media',
     public: {
       adminEmail: process.env.ADMIN_EMAIL,
+      appBaseUrl: process.env.NUXT_PUBLIC_APP_BASE_URL ?? '',
       mediaPublicUrlPrefix: process.env.MEDIA_PUBLIC_URL_PREFIX ?? '/api/media/',
     },
   },

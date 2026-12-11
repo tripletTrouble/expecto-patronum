@@ -185,7 +185,13 @@ DIRECT_URL=""                # Supabase direct database URL for Prisma migration
 NUXT_SESSION_PASSWORD=""     # random value of at least 32 characters; different per environment
 ADMIN_EMAIL=""               # seeded administrator
 ADMIN_PASSWORD=""
+NUXT_PUBLIC_APP_BASE_URL="" # public HTTPS origin used for exam sharing links
 ```
+
+`NUXT_PUBLIC_APP_BASE_URL` must be set to the public HTTPS origin of each deployment,
+without a trailing slash (for example, `https://ujian.example.com`). Exam sharing
+links use this configured value rather than the incoming request host. Set it in the
+Vercel project's Production, Preview, and Development environments as appropriate.
 
 ### Database setup
 

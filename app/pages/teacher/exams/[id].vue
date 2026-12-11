@@ -3,6 +3,7 @@ import ExamSettingsForm from '../../../components/teacher/exams/ExamSettingsForm
 import QuestionPreview from '../../../components/teacher/questions/QuestionPreview.vue'
 import type { ExamSettings } from '#shared/exam-settings'
 import { examErrorDetails } from '../../../utils/exam-error'
+import { buildExamShareLink } from '../../../utils/exam-share'
 
 definePageMeta({ layout: 'dashboard' })
 
@@ -51,6 +52,33 @@ const isPublicationModalOpen = ref(false)
 const publicationAction = ref<'publish' | 'unpublish'>('publish')
 const publicationProblems = ref<string[]>([])
 const isPublishing = ref(false)
+const copyFeedback = ref<'code' | 'link' | 'error' | ''>('')
+const runtimeConfig = useRuntimeConfig()
+
+const examShareLink = computed(() => exam.value?.status === 'PUBLISHED'
+  ? buildExamShareLink(runtimeConfig.public.appBaseUrl, exam.value.code)
+  : '')
+
+function accessDescription(access: ExamSettings['access']) {
+  if (access === 'ACCOUNT_ONLY') return 'Hanya siswa yang masuk ke akun dapat membuka ujian ini.'
+  if (access === 'GUEST_ONLY') return 'Peserta dapat membuka ujian ini tanpa akun menggunakan nama mereka.'
+  return 'Siswa yang masuk dan peserta tanpa akun dapat membuka ujian ini.'
+}
+
+async function copyShareValue(value: string, target: 'code' | 'link') {
+  copyFeedback.value = ''
+  if (!value || !navigator.clipboard) {
+    copyFeedback.value = 'error'
+    return
+  }
+  try {
+    await navigator.clipboard.writeText(value)
+    copyFeedback.value = target
+  }
+  catch {
+    copyFeedback.value = 'error'
+  }
+}
 
 useHead(() => ({ title: `${exam.value?.title ?? 'Ujian'} - Expecto Patronum` }))
 
@@ -221,12 +249,6 @@ if (exam.value) await loadQuestionBank()
         <h1 class="text-2xl font-semibold text-highlighted">
           {{ exam?.status === 'PUBLISHED' ? 'Lihat ujian' : 'Ubah ujian' }}
         </h1>
-        <p
-          v-if="exam"
-          class="mt-1 text-sm text-muted"
-        >
-          Kode ujian: {{ exam.code }}
-        </p>
       </div>
       <UBadge
         v-if="exam"
@@ -272,6 +294,96 @@ if (exam.value) await loadQuestionBank()
         :server-field-errors="fieldErrors"
         @submit="updateExam"
         @cancel="navigateTo('/teacher/exams')"
+      />
+    </AppCard>
+
+    <AppCard v-if="exam">
+      <template v-if="exam.status === 'PUBLISHED'">
+        <div class="space-y-5">
+          <div>
+            <p class="text-sm text-primary">
+              Bagikan ujian
+            </p>
+            <h2 class="text-xl font-semibold text-highlighted">
+              Peserta siap masuk
+            </h2>
+            <p class="mt-1 text-sm text-muted">
+              {{ accessDescription(exam.access) }}
+            </p>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="rounded-xl border border-default bg-elevated/40 p-4">
+              <p class="text-sm text-muted">
+                Kode ujian
+              </p>
+              <p class="mt-2 break-all text-3xl font-bold tracking-[0.18em] text-highlighted">
+                {{ exam.code.toUpperCase() }}
+              </p>
+              <UButton
+                class="mt-4 w-full justify-center"
+                icon="i-lucide-copy"
+                variant="soft"
+                @click="copyShareValue(exam.code, 'code')"
+              >
+                Salin kode
+              </UButton>
+            </div>
+            <div class="rounded-xl border border-default bg-elevated/40 p-4">
+              <p class="text-sm text-muted">
+                Tautan ujian
+              </p>
+              <p
+                v-if="examShareLink"
+                class="mt-2 min-h-12 break-all text-sm font-medium text-highlighted"
+              >
+                {{ examShareLink }}
+              </p>
+              <p
+                v-else
+                class="mt-2 min-h-12 text-sm text-error"
+              >
+                Tautan belum tersedia. Hubungi pengelola aplikasi.
+              </p>
+              <UButton
+                class="mt-4 w-full justify-center"
+                icon="i-lucide-copy"
+                variant="soft"
+                :disabled="!examShareLink"
+                @click="copyShareValue(examShareLink, 'link')"
+              >
+                Salin tautan
+              </UButton>
+            </div>
+          </div>
+          <p
+            v-if="copyFeedback === 'code'"
+            class="text-sm text-success"
+            role="status"
+          >
+            Kode ujian berhasil disalin.
+          </p>
+          <p
+            v-else-if="copyFeedback === 'link'"
+            class="text-sm text-success"
+            role="status"
+          >
+            Tautan ujian berhasil disalin.
+          </p>
+          <p
+            v-else-if="copyFeedback === 'error'"
+            class="text-sm text-error"
+            role="alert"
+          >
+            Tidak dapat menyalin. Silakan salin teksnya secara manual.
+          </p>
+        </div>
+      </template>
+      <UAlert
+        v-else
+        color="warning"
+        variant="subtle"
+        title="Ujian belum dipublikasikan"
+        description="Publikasikan ujian terlebih dahulu untuk melihat kode dan tautan yang dapat dibagikan."
       />
     </AppCard>
 
