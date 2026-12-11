@@ -58,7 +58,11 @@ describe('teacher exams', () => {
     const detail = { id: 'exam-1', title: 'Ujian', questions: [] }
     findFirst.mockResolvedValue(detail)
 
-    await expect(getTeacherExam('teacher-1', 'exam-1')).resolves.toBe(detail)
+    await expect(getTeacherExam('teacher-1', 'exam-1')).resolves.toEqual({
+      ...detail,
+      questionCount: 0,
+      totalScore: 0,
+    })
     expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'exam-1', teacherId: 'teacher-1' } }))
   })
 
