@@ -165,7 +165,8 @@ async function updateExam(values: ExamSettings) {
   errorMessage.value = ''
   fieldErrors.value = {}
   try {
-    exam.value = await $fetch<ExamDetail>(`/api/teacher/exams/${examId}`, { method: 'PATCH', body: values })
+    await $fetch(`/api/teacher/exams/${examId}`, { method: 'PATCH', body: values })
+    await loadExam()
   }
   catch (error: unknown) {
     const details = examErrorDetails(error)
