@@ -13,6 +13,8 @@ const {
   updateTeacherExam,
   deleteTeacherExam,
   setTeacherExamQuestions,
+  publishTeacherExam,
+  unpublishTeacherExam,
 } = vi.hoisted(() => ({
   getQuery: vi.fn(),
   getRouterParam: vi.fn(),
@@ -24,13 +26,15 @@ const {
   updateTeacherExam: vi.fn(),
   deleteTeacherExam: vi.fn(),
   setTeacherExamQuestions: vi.fn(),
+  publishTeacherExam: vi.fn(),
+  unpublishTeacherExam: vi.fn(),
 }))
 
 vi.mock('h3', () => ({ getQuery, getRouterParam, readBody }))
 vi.mock('../../server/utils/require-role', () => ({ requireRole }))
 vi.mock('../../server/utils/teacher-exams', async () => {
   const actual = await vi.importActual<typeof import('../../server/utils/teacher-exams')>('../../server/utils/teacher-exams')
-  return { ...actual, listTeacherExams, createTeacherExam, getTeacherExam, updateTeacherExam, deleteTeacherExam, setTeacherExamQuestions }
+  return { ...actual, listTeacherExams, createTeacherExam, getTeacherExam, updateTeacherExam, deleteTeacherExam, setTeacherExamQuestions, publishTeacherExam, unpublishTeacherExam }
 })
 
 const examId = 'ckz5h0p8x0000s0m4b3q7r2k1'
@@ -107,5 +111,18 @@ describe('teacher exam endpoints', () => {
 
     readBody.mockResolvedValue({ questionIds: [examId] })
     await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400 })
+  })
+
+  it('requires a teacher and validates publication lifecycle endpoints', async () => {
+    publishTeacherExam.mockResolvedValue({ id: examId, status: 'PUBLISHED' })
+    unpublishTeacherExam.mockResolvedValue({ id: examId, status: 'DRAFT' })
+    await (await import('../../server/api/teacher/exams/[id]/publish.post')).default({} as never)
+    await (await import('../../server/api/teacher/exams/[id]/unpublish.post')).default({} as never)
+    expect(publishTeacherExam).toHaveBeenCalledWith('teacher-1', examId)
+    expect(unpublishTeacherExam).toHaveBeenCalledWith('teacher-1', examId)
+
+    publishTeacherExam.mockRejectedValue(new TeacherExamError('INVALID_FOR_PUBLICATION', JSON.stringify([{ message: 'Ujian harus memiliki setidaknya satu soal' }])))
+    const publishHandler = (await import('../../server/api/teacher/exams/[id]/publish.post')).default
+    await expect(publishHandler({} as never)).rejects.toMatchObject({ statusCode: 409, data: { problems: [{ message: 'Ujian harus memiliki setidaknya satu soal' }] } })
   })
 })

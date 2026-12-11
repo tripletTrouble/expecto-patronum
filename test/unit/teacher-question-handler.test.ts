@@ -102,6 +102,12 @@ describe('teacher question endpoints', () => {
     await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 409 })
   })
 
+  it('maps updates to questions in published exams to a conflict', async () => {
+    updateTeacherQuestion.mockRejectedValue(new TeacherQuestionError('PUBLISHED', 'Soal terpublikasi tidak dapat diubah'))
+    const handler = (await import('../../server/api/teacher/questions/[id].patch')).default
+    await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 409 })
+  })
+
   it('rejects an invalid question ID before calling the utility', async () => {
     getRouterParam.mockReturnValue('not-a-cuid')
     const handler = (await import('../../server/api/teacher/questions/[id].delete')).default
