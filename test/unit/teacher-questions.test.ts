@@ -97,4 +97,21 @@ describe('teacher questions', () => {
       data: expect.objectContaining({ bodyText: 'New', points: 2, options: expect.any(Object) }),
     }))
   })
+
+  it('does not update a question used by a published exam', async () => {
+    validateTeacherQuestion.mockResolvedValue({
+      categoryId: 'category-1', type: 'MULTIPLE', body: '<p>New</p>', bodyText: 'New',
+      options: [{ text: 'A', isCorrect: true }],
+    })
+    findFirst.mockResolvedValue({ id: 'question-1' })
+    examQuestionFindFirst.mockResolvedValue({ examId: 'exam-1' })
+
+    await expect(updateTeacherQuestion('teacher-1', 'question-1', { type: 'MULTIPLE' })).rejects.toMatchObject({ code: 'PUBLISHED' })
+    expect(deleteMany).not.toHaveBeenCalled()
+    expect(update).not.toHaveBeenCalled()
+    expect(examQuestionFindFirst).toHaveBeenCalledWith({
+      where: { questionId: 'question-1', exam: { status: 'PUBLISHED' } },
+      select: { examId: true },
+    })
+  })
 })

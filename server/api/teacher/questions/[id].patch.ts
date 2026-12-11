@@ -17,7 +17,10 @@ export default defineEventHandler(async (event) => {
   catch (error: unknown) {
     if (error instanceof QuestionValidationError) throw createError({ statusCode: 404, statusMessage: 'Not Found', message: error.message })
     if (error instanceof MediaValidationError) throw createError({ statusCode: 400, statusMessage: 'Bad Request', message: 'Data gambar tidak valid' })
-    if (error instanceof TeacherQuestionError) throw createError({ statusCode: 404, statusMessage: 'Not Found', message: error.message })
+    if (error instanceof TeacherQuestionError) {
+      if (error.code === 'PUBLISHED') throw createError({ statusCode: 409, statusMessage: 'Conflict', message: error.message })
+      throw createError({ statusCode: 404, statusMessage: 'Not Found', message: error.message })
+    }
     if (error instanceof ZodError) throw createError({ statusCode: 400, statusMessage: 'Bad Request', message: 'Data soal tidak valid' })
     throw error
   }
