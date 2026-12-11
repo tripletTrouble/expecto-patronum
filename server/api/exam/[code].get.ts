@@ -2,15 +2,20 @@ import { getRouterParam, setHeader } from 'h3'
 
 import { normalizeExamCode } from '../../utils/exam-code'
 import { RateLimitExceededError, RateLimitUnavailableError, enforceRateLimit } from '../../utils/rate-limit'
-import { getPublicExamInfo } from '../../utils/public-exams'
+import { getPublicExamInfo, publicExamCodeSchema } from '../../utils/public-exams'
 
 export default defineEventHandler(async (event) => {
   setHeader(event, 'Cache-Control', 'no-store')
 
   const rawCode = getRouterParam(event, 'code') ?? ''
+  const parsedCode = publicExamCodeSchema.safeParse({ code: rawCode })
+  if (!parsedCode.success) {
+    throw createError({ statusCode: 404, statusMessage: 'Not Found', message: 'Ujian tidak ditemukan' })
+  }
+
   let code: string
   try {
-    code = normalizeExamCode(rawCode)
+    code = normalizeExamCode(parsedCode.data.code)
   }
   catch {
     throw createError({ statusCode: 404, statusMessage: 'Not Found', message: 'Ujian tidak ditemukan' })

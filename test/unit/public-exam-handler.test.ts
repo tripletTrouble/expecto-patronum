@@ -13,7 +13,10 @@ vi.mock('../../server/utils/rate-limit', () => ({
   RateLimitExceededError: class RateLimitExceededError extends Error {},
   RateLimitUnavailableError: class RateLimitUnavailableError extends Error {},
 }))
-vi.mock('../../server/utils/public-exams', () => ({ getPublicExamInfo }))
+vi.mock('../../server/utils/public-exams', async () => {
+  const actual = await vi.importActual<typeof import('../../server/utils/public-exams')>('../../server/utils/public-exams')
+  return { ...actual, getPublicExamInfo }
+})
 
 describe('public exam endpoint', () => {
   beforeEach(() => {
