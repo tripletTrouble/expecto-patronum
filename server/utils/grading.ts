@@ -55,10 +55,6 @@ function gradeTrueFalse(question: ExamSnapshotQuestion, response: unknown) {
   return Math.min(score, question.points)
 }
 
-function isMatchingPair(value: unknown): value is { leftId: string, rightId: string } {
-  return isRecord(value) && typeof value.leftId === 'string' && typeof value.rightId === 'string'
-}
-
 function optionMap(options: ExamSnapshotOption[], side: string) {
   return new Map(options.filter(option => option.side === side).map(option => [option.id, option]))
 }
@@ -72,14 +68,18 @@ function gradeMatching(question: ExamSnapshotQuestion, response: unknown) {
   let score = 0
 
   for (const pair of response) {
-    if (!isMatchingPair(pair) || countedLeftIds.has(pair.leftId)) continue
+    if (!isRecord(pair) || typeof pair.leftId !== 'string') continue
 
     const left = leftById.get(pair.leftId)
-    const right = rightById.get(pair.rightId)
-    if (!left || !right) continue
+    if (!left || countedLeftIds.has(pair.leftId)) continue
 
-    // A left item can only be counted once, even if the stored response repeats it.
+    // The first pair with a valid left id consumes that left item, even if its
+    // right side is malformed or unknown, so later duplicate pairs cannot score it.
     countedLeftIds.add(pair.leftId)
+
+    if (typeof pair.rightId !== 'string') continue
+    const right = rightById.get(pair.rightId)
+    if (!right) continue
     if (left.matchKey !== null && left.matchKey === right.matchKey) score++
   }
 

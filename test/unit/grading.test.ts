@@ -159,6 +159,26 @@ describe('grading matching questions', () => {
       score: 2,
     },
     {
+      name: 'a repeated left item after an unknown right id',
+      response: [
+        { leftId: 'l1', rightId: 'unknown' },
+        { leftId: 'l1', rightId: 'r1' },
+        { leftId: 'l2', rightId: 'r2' },
+        { leftId: 'l3', rightId: 'r3' },
+      ],
+      score: 2,
+    },
+    {
+      name: 'a repeated left item after a malformed pair',
+      response: [
+        { leftId: 'l1' },
+        { leftId: 'l1', rightId: 'r1' },
+        { leftId: 'l2', rightId: 'r2' },
+        { leftId: 'l3', rightId: 'r3' },
+      ],
+      score: 2,
+    },
+    {
       name: 'unknown left and right ids',
       response: [{ leftId: 'unknown', rightId: 'r1' }, { leftId: 'l2', rightId: 'unknown' }],
       score: 0,
