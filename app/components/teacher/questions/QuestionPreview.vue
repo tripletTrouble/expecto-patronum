@@ -2,7 +2,7 @@
 import 'katex/dist/katex.min.css'
 import { computed } from 'vue'
 
-import { sanitizer } from '#shared/question-validation'
+import { createSanitizer } from '#shared/question-validation'
 import { renderRichText } from '../../../utils/rich-text-renderer'
 import type { EditableQuestionType, QuestionOptionInput } from './question-editor-utils'
 
@@ -26,6 +26,8 @@ const props = withDefaults(defineProps<{
   teacherMode: false,
 })
 
+const config = useRuntimeConfig()
+const sanitizer = createSanitizer({ mediaPublicUrlPrefix: config.public.mediaPublicUrlPrefix })
 const sanitizedBody = computed(() => renderRichText(sanitizer.body(props.question.body)))
 const sanitizedExplanation = computed(() => props.question.explanation?.trim() ?? '')
 const sanitizedOptions = computed(() => props.question.options.map(option => ({
