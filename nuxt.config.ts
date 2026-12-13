@@ -21,7 +21,10 @@ export default defineNuxtConfig({
     public: {
       adminEmail: process.env.ADMIN_EMAIL,
       appBaseUrl: process.env.NUXT_PUBLIC_APP_BASE_URL ?? '',
-      mediaPublicUrlPrefix: process.env.MEDIA_PUBLIC_URL_PREFIX ?? '/api/media/',
+      mediaPublicUrlPrefix: process.env.MEDIA_PUBLIC_URL_PREFIX
+        ?? (process.env.STORAGE_DRIVER === 'supabase' && process.env.SUPABASE_URL
+          ? `${process.env.SUPABASE_URL}/storage/v1/object/public/${encodeURIComponent(process.env.SUPABASE_STORAGE_BUCKET ?? 'media')}/`
+          : '/api/media/'),
     },
   },
   alias: {

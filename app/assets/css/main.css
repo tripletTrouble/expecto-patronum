@@ -162,9 +162,11 @@ body::before {
 
 .rich-text-editor__prose img,
 .rich-text-rendered img {
-  display: inline-block;
+  display: block;
+  width: auto;
   max-width: 100%;
   height: auto;
+  max-height: 18rem;
   border-radius: 0.5rem;
   vertical-align: middle;
 }

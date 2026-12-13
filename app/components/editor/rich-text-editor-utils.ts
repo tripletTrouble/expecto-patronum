@@ -3,12 +3,24 @@ import sanitizeHtml from 'sanitize-html'
 import {
   BODY_ALLOWED_TAGS,
   INLINE_ALLOWED_TAGS,
-  sanitizer,
+  createSanitizer,
 } from '#shared/question-validation'
 
+function getEditorSanitizer() {
+  try {
+    const config = useRuntimeConfig()
+    return createSanitizer({ mediaPublicUrlPrefix: config.public.mediaPublicUrlPrefix })
+  }
+  catch {
+    // Unit tests call this utility outside Nuxt's runtime context.
+    return createSanitizer()
+  }
+}
+
 export function sanitizeEditorContent(html: string, mode: 'body' | 'option') {
-  if (mode === 'body') return sanitizer.body(html)
-  return sanitizer.option(sanitizePastedContent(html, mode))
+  const editorSanitizer = getEditorSanitizer()
+  if (mode === 'body') return editorSanitizer.body(html)
+  return editorSanitizer.option(sanitizePastedContent(html, mode))
 }
 
 export function sanitizePastedContent(html: string, mode: 'body' | 'option') {
@@ -23,9 +35,10 @@ export function sanitizePastedContent(html: string, mode: 'body' | 'option') {
     allowProtocolRelative: false,
     disallowedTagsMode: 'discard',
   })
+  const editorSanitizer = getEditorSanitizer()
   const safeContent = mode === 'body'
-    ? sanitizer.body(sanitized)
-    : sanitizer.option(stripBlockElements(sanitized))
+    ? editorSanitizer.body(sanitized)
+    : editorSanitizer.option(stripBlockElements(sanitized))
 
   return safeContent
 }

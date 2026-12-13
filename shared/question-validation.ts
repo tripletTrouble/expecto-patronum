@@ -68,6 +68,8 @@ function sanitizeContent(html: string, allowedTags: readonly string[], mediaPubl
       ...(imageAllowed ? { img: ['src', 'alt', 'width', 'height'] } : {}),
       span: ['data-type', 'data-latex'],
     },
+    // The source is still restricted to the configured media prefix below.
+    allowedSchemes: imageAllowed ? ['http', 'https'] : [],
 
   })
   const content = sanitized.startsWith('<div>') && sanitized.endsWith('</div>')
