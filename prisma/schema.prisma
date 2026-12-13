@@ -40,6 +40,12 @@ enum ExamAccess {
   BOTH
 }
 
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  EXPIRED
+}
+
 model User {
   id           String     @id @default(cuid())
   name         String
@@ -53,6 +59,7 @@ model User {
   questions  Question[]
   media      Media[]
   exams      Exam[]
+  attempts   Attempt[]
 }
 
 model RateLimitCounter {
@@ -75,17 +82,17 @@ model Category {
 }
 
 model Question {
-  id         String       @id @default(cuid())
-  teacherId  String
-  categoryId String?
-  type       QuestionType
-  body       String       @db.Text
-  bodyText   String       @db.Text
-  explanation String?     @db.Text
-  points     Decimal      @db.Decimal(10, 2)
-  deletedAt  DateTime?
-  createdAt  DateTime     @default(now())
-  updatedAt  DateTime     @updatedAt
+  id          String       @id @default(cuid())
+  teacherId   String
+  categoryId  String?
+  type        QuestionType
+  body        String       @db.Text
+  bodyText    String       @db.Text
+  explanation String?      @db.Text
+  points      Decimal      @db.Decimal(10, 2)
+  deletedAt   DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 
   teacher  User             @relation(fields: [teacherId], references: [id], onDelete: Cascade)
   category Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
@@ -115,8 +122,49 @@ model Exam {
   // Teachers with exams cannot be deleted until their exams are removed.
   teacher   User           @relation(fields: [teacherId], references: [id], onDelete: Restrict)
   questions ExamQuestion[]
+  attempts  Attempt[]
 
   @@index([teacherId])
+}
+
+// Account attempts have a userId; guest attempts have guest details and a token hash instead.
+// The snapshot includes answer keys and must never be returned to a client while an attempt is in progress.
+model Attempt {
+  id              String        @id @default(cuid())
+  examId          String
+  userId          String?
+  guestName       String?
+  guestIdentifier String?
+  tokenHash       String?       @unique
+  status          AttemptStatus @default(IN_PROGRESS)
+  startedAt       DateTime
+  deadlineAt      DateTime
+  submittedAt     DateTime?
+  score           Int?
+  maxScore        Int?
+  snapshot        Json
+
+  exam    Exam     @relation(fields: [examId], references: [id], onDelete: Restrict)
+  user    User?    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  answers Answer[]
+
+  @@unique([examId, userId])
+  @@index([examId])
+  @@index([userId])
+  @@index([status, deadlineAt])
+}
+
+model Answer {
+  id         String   @id @default(cuid())
+  attemptId  String
+  questionId String
+  response   Json
+  score      Int?
+  updatedAt  DateTime @updatedAt
+
+  attempt Attempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
 }
 
 // `order` is intentionally non-unique; reordering rewrites the complete list in one transaction.
