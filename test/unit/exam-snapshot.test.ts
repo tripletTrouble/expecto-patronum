@@ -18,7 +18,10 @@ const exam: SnapshotExamInput = {
     {
       questionId: 'q-multiple', order: 3, question: {
         id: 'q-multiple', type: 'MULTIPLE', body: '<p>Choose many</p>', bodyText: 'Choose many', explanation: null, points: 2,
-        options: [{ id: 'm1', text: 'three', isCorrect: true, side: null, matchKey: null }],
+        options: [
+          { id: 'm1', text: 'three', isCorrect: true, side: null, matchKey: null },
+          { id: 'm2', text: 'four', isCorrect: false, side: null, matchKey: null },
+        ],
       },
     },
     {
@@ -27,13 +30,18 @@ const exam: SnapshotExamInput = {
         options: [
           { id: 'l1', text: 'left', isCorrect: false, side: 'LEFT', matchKey: 'answer-value' },
           { id: 'r1', text: 'right', isCorrect: false, side: 'RIGHT', matchKey: 'answer-value' },
+          { id: 'l2', text: 'left two', isCorrect: false, side: 'LEFT', matchKey: 'answer-value-2' },
+          { id: 'r2', text: 'right two', isCorrect: false, side: 'RIGHT', matchKey: 'answer-value-2' },
         ],
       },
     },
     {
       questionId: 'q-true-false', order: 1, question: {
         id: 'q-true-false', type: 'TRUE_FALSE', body: '<p>Statement</p>', bodyText: 'Statement', explanation: null, points: 1,
-        options: [{ id: 't1', text: 'True or false', isCorrect: true, side: null, matchKey: null }],
+        options: [
+          { id: 't1', text: 'True or false', isCorrect: true, side: null, matchKey: null },
+          { id: 't2', text: 'Second statement', isCorrect: false, side: null, matchKey: null },
+        ],
       },
     },
   ],
@@ -49,17 +57,27 @@ describe('exam snapshots', () => {
     expect(snapshot.questions[1].options[0]).toMatchObject({ isCorrect: true })
   })
 
-  it('shuffles questions, regular options, and matching right-side options when enabled', () => {
-    const input = {
-      ...exam,
-      shuffleQuestions: true,
-      shuffleOptions: true,
-      questions: exam.questions.map(item => ({ ...item, question: { ...item.question, options: [...item.question.options, { id: `${item.question.id}-extra`, text: 'extra', isCorrect: false, side: item.question.type === 'MATCHING' ? 'RIGHT' : null, matchKey: null }] } })),
-    }
-    const snapshot = buildExamSnapshot(input, () => 0)
+  it('keeps stored question and option order when shuffling is disabled', () => {
+    const snapshot = buildExamSnapshot(exam)
+    const optionIds = (questionId: string) => snapshot.questions.find(question => question.id === questionId)?.options.map(option => option.id)
+
+    expect(snapshot.questions.map(question => question.id)).toEqual(['q-true-false', 'q-single', 'q-multiple', 'q-matching'])
+    expect(optionIds('q-single')).toEqual(['s1', 's2'])
+    expect(optionIds('q-multiple')).toEqual(['m1', 'm2'])
+    expect(optionIds('q-true-false')).toEqual(['t1', 't2'])
+    expect(optionIds('q-matching')).toEqual(['l1', 'r1', 'l2', 'r2'])
+  })
+
+  it('shuffles questions and every question type option list when enabled', () => {
+    const snapshot = buildExamSnapshot({ ...exam, shuffleQuestions: true, shuffleOptions: true }, () => 0)
+    const optionIds = (questionId: string) => snapshot.questions.find(question => question.id === questionId)?.options.map(option => option.id)
 
     expect(snapshot.questions.map(question => question.id)).toEqual(['q-single', 'q-multiple', 'q-matching', 'q-true-false'])
-    expect(snapshot.questions.find(question => question.id === 'q-matching')?.options.map(option => option.id)).toEqual(['l1', 'q-matching-extra', 'r1'])
+    expect(optionIds('q-single')).toEqual(['s2', 's1'])
+    expect(optionIds('q-multiple')).toEqual(['m2', 'm1'])
+    expect(optionIds('q-true-false')).toEqual(['t2', 't1'])
+    // Matching keeps LEFT items in stored order and shuffles only RIGHT items.
+    expect(optionIds('q-matching')).toEqual(['l1', 'l2', 'r2', 'r1'])
   })
 
   it('produces a stable result when the snapshot is read again', () => {
@@ -75,7 +93,9 @@ describe('exam snapshots', () => {
     expect(serialised).not.toContain('isCorrect')
     expect(serialised).not.toContain('matchKey')
     expect(serialised).not.toContain('answer-value')
+    expect(serialised).not.toContain('answer-value-2')
     expect(serialised).not.toContain('explanation')
+    expect(serialised).not.toContain('secret explanation')
     expect(serialised).toContain('left')
     expect(serialised).toContain('right')
   })

@@ -81,11 +81,13 @@ function shuffled<T>(items: readonly T[], random: RandomSource): T[] {
   return result
 }
 
-function orderedOptions(options: ExamSnapshotOption[], shuffle: boolean, random: RandomSource) {
+function orderedOptions(type: SnapshotQuestionType, options: ExamSnapshotOption[], shuffle: boolean, random: RandomSource) {
   if (!shuffle) return [...options]
 
   // Matching questions keep left-side items in their question order and randomise
-  // only the right-side choices shown to the student.
+  // only the right-side choices shown to the student. Every other question type
+  // has no sides, so the complete option list is shuffled.
+  if (type !== 'MATCHING') return shuffled(options, random)
   const left = options.filter(option => option.side !== 'RIGHT')
   const right = options.filter(option => option.side === 'RIGHT')
   return [...left, ...shuffled(right, random)]
@@ -100,7 +102,7 @@ export function buildExamSnapshot(exam: SnapshotExamInput, random: RandomSource 
     bodyText: question.bodyText,
     explanation: question.explanation,
     points: typeof question.points === 'object' ? question.points.toNumber() : Number(question.points),
-    options: orderedOptions(question.options, exam.shuffleOptions, random).map(option => ({
+    options: orderedOptions(question.type, question.options, exam.shuffleOptions, random).map(option => ({
       id: option.id,
       text: option.text,
       isCorrect: option.isCorrect,
