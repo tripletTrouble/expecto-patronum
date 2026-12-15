@@ -116,12 +116,14 @@ describe('start attempt endpoint', () => {
     await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 401, message: 'Login diperlukan' })
   })
 
-  it('rejects malformed bodies before selecting account or guest mode', async () => {
+  it('rejects malformed bodies for a new attempt', async () => {
     readBody.mockResolvedValue({ name: 'Guest', unexpected: true })
+    const { StartAttemptError } = await import('../../server/utils/start-attempt')
+    startAttempt.mockRejectedValue(new StartAttemptError('INVALID_GUEST', 'Data peserta tidak valid'))
     const handler = (await import('../../server/api/exam/[code].post')).default
 
     await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400 })
-    expect(startAttempt).not.toHaveBeenCalled()
+    expect(startAttempt).toHaveBeenCalledWith(expect.objectContaining({ guest: undefined, guestBodyInvalid: true }))
   })
 
   it('uses an approved student account and does not require guest input', async () => {
@@ -134,6 +136,21 @@ describe('start attempt endpoint', () => {
     await handler({} as never)
     expect(startAttempt).toHaveBeenCalledWith(expect.objectContaining({ user: { id: 'student-1', role: 'STUDENT', status: 'APPROVED' }, guest: undefined }))
     expect(setCookie).not.toHaveBeenCalled()
+  })
+
+  it('resumes a valid guest cookie even when the body is malformed', async () => {
+    readBody.mockResolvedValue({ name: 'Guest', unexpected: true })
+    getCookie.mockReturnValue('valid-cookie')
+    startAttempt.mockResolvedValue({
+      status: 'IN_PROGRESS',
+      startedAt: new Date('2026-12-15T10:00:00.000Z'),
+      deadlineAt: new Date('2026-12-15T11:00:00.000Z'),
+      serverTime: new Date('2026-12-15T10:00:00.000Z'),
+    })
+    const handler = (await import('../../server/api/exam/[code].post')).default
+
+    await expect(handler({} as never)).resolves.toMatchObject({ status: 'IN_PROGRESS' })
+    expect(startAttempt).toHaveBeenCalledWith(expect.objectContaining({ cookieToken: 'valid-cookie', guest: undefined, guestBodyInvalid: true }))
   })
 
   it('passes guest input for an approved student on a guest-only exam', async () => {

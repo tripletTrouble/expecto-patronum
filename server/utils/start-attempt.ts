@@ -31,6 +31,7 @@ type StartAttemptInput = {
     status: 'APPROVED' | 'PENDING' | 'REJECTED'
   }
   guest?: z.infer<typeof guestAttemptBodySchema>
+  guestBodyInvalid?: boolean
   cookieToken?: string
   now?: Date
 }
@@ -126,6 +127,9 @@ export async function startAttempt(input: StartAttemptInput): Promise<StartAttem
   if (exam.access === 'ACCOUNT_ONLY' && !approvedStudent) {
     throw new StartAttemptError('FORBIDDEN', 'Hanya siswa yang disetujui yang dapat mengikuti ujian ini')
   }
+  if (input.guestBodyInvalid && isAccountAttempt) {
+    throw new StartAttemptError('INVALID_GUEST', 'Data peserta tidak valid')
+  }
   if (isAccountAttempt && approvedStudent) {
     const existing = await getAccountAttempt(exam.id, approvedStudent.id, now)
     if (existing) return existing
@@ -136,7 +140,7 @@ export async function startAttempt(input: StartAttemptInput): Promise<StartAttem
     if (existing?.status === 'IN_PROGRESS') return resultFromAttempt(existing, now)
     if (existing) throw new StartAttemptError('GUEST_FINISHED', 'Ujian ini sudah selesai')
   }
-  if (!isAccountAttempt && !input.guest) {
+  if (!isAccountAttempt && (input.guestBodyInvalid || !input.guest)) {
     throw new StartAttemptError('INVALID_GUEST', 'Data peserta tamu tidak valid')
   }
 

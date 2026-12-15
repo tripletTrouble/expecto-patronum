@@ -44,15 +44,13 @@ export default defineEventHandler(async (event) => {
   const body = await readBody(event).catch(() => undefined)
   const cookieToken = getAttemptCookieToken(event)
   const parsedGuestBody = guestAttemptBodySchema.optional().safeParse(body)
-  if (!parsedGuestBody.success) {
-    throw createError({ statusCode: 400, statusMessage: 'Bad Request', message: 'Data peserta tidak valid' })
-  }
 
   try {
     const result = await startAttempt({
       code,
       user: user ?? undefined,
-      guest: parsedGuestBody.data,
+      guest: parsedGuestBody.success ? parsedGuestBody.data : undefined,
+      guestBodyInvalid: !parsedGuestBody.success,
       cookieToken,
     })
 
