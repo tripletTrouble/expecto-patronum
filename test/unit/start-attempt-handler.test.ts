@@ -38,9 +38,14 @@ vi.mock('../../server/utils/start-attempt', () => {
 
   return {
     guestAttemptBodySchema: {
-      safeParse: (value: unknown) => value && typeof value === 'object' && typeof (value as { name?: unknown }).name === 'string'
-        ? { success: true, data: value }
-        : { success: false },
+      optional: () => ({
+        safeParse: (value: unknown) => value === undefined
+          || (value && typeof value === 'object'
+            && typeof (value as { name?: unknown }).name === 'string'
+            && Object.keys(value).every(key => key === 'name' || key === 'identifier'))
+          ? { success: true, data: value }
+          : { success: false },
+      }),
     },
     guestAttemptCookieName: 'exam_attempt',
     getAttemptCookieToken: getCookie,
@@ -53,6 +58,7 @@ vi.mock('../../server/utils/prisma', () => ({ prisma: { user: { findUnique: find
 beforeEach(() => {
   vi.resetModules()
   vi.clearAllMocks()
+  enforceRateLimit.mockResolvedValue(undefined)
   vi.stubGlobal('defineEventHandler', (handler: unknown) => handler)
   vi.stubGlobal('createError', (error: unknown) => error)
   vi.stubGlobal('getUserSession', getUserSession)
@@ -93,12 +99,29 @@ describe('start attempt endpoint', () => {
     expect(result).not.toHaveProperty('guestToken')
   })
 
+  it('maps rate-limit exhaustion to 429', async () => {
+    const { RateLimitExceededError } = await import('../../server/utils/rate-limit')
+    enforceRateLimit.mockRejectedValue(new RateLimitExceededError())
+    const handler = (await import('../../server/api/exam/[code].post')).default
+
+    await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 429 })
+    expect(startAttempt).not.toHaveBeenCalled()
+  })
+
   it('returns 401 for an anonymous account-only request', async () => {
     const { StartAttemptError } = await import('../../server/utils/start-attempt')
     startAttempt.mockRejectedValue(new StartAttemptError('UNAUTHORIZED', 'Login diperlukan'))
     const handler = (await import('../../server/api/exam/[code].post')).default
 
     await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 401, message: 'Login diperlukan' })
+  })
+
+  it('rejects malformed bodies before selecting account or guest mode', async () => {
+    readBody.mockResolvedValue({ name: 'Guest', unexpected: true })
+    const handler = (await import('../../server/api/exam/[code].post')).default
+
+    await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400 })
+    expect(startAttempt).not.toHaveBeenCalled()
   })
 
   it('uses an approved student account and does not require guest input', async () => {
@@ -111,5 +134,24 @@ describe('start attempt endpoint', () => {
     await handler({} as never)
     expect(startAttempt).toHaveBeenCalledWith(expect.objectContaining({ user: { id: 'student-1', role: 'STUDENT', status: 'APPROVED' }, guest: undefined }))
     expect(setCookie).not.toHaveBeenCalled()
+  })
+
+  it('passes guest input for an approved student on a guest-only exam', async () => {
+    getUserSession.mockResolvedValue({ user: { id: 'student-1' } })
+    findUser.mockResolvedValue({ id: 'student-1', role: 'STUDENT', status: 'APPROVED' })
+    readBody.mockResolvedValue({ name: 'Guest Student' })
+    startAttempt.mockResolvedValue({ status: 'IN_PROGRESS', startedAt: new Date(), deadlineAt: new Date(), serverTime: new Date(), guestToken: 'token' })
+    const handler = (await import('../../server/api/exam/[code].post')).default
+
+    await handler({} as never)
+    expect(startAttempt).toHaveBeenCalledWith(expect.objectContaining({ guest: { name: 'Guest Student' } }))
+  })
+
+  it('maps a submitted guest cookie to a conflict', async () => {
+    const { StartAttemptError } = await import('../../server/utils/start-attempt')
+    startAttempt.mockRejectedValue(new StartAttemptError('GUEST_FINISHED', 'Ujian ini sudah selesai'))
+    const handler = (await import('../../server/api/exam/[code].post')).default
+
+    await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 409 })
   })
 })

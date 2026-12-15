@@ -2,6 +2,7 @@ import { getRouterParam, readBody, setCookie } from 'h3'
 
 import { normalizeExamCode } from '../../utils/exam-code'
 import { RateLimitExceededError, RateLimitUnavailableError, enforceRateLimit } from '../../utils/rate-limit'
+import { publicExamCodeSchema } from '../../utils/public-exams'
 import { prisma } from '../../utils/prisma'
 import {
   getAttemptCookieToken,
@@ -15,9 +16,12 @@ const notFound = () => createError({ statusCode: 404, statusMessage: 'Not Found'
 
 export default defineEventHandler(async (event) => {
   const rawCode = getRouterParam(event, 'code') ?? ''
+  const parsedCode = publicExamCodeSchema.safeParse({ code: rawCode })
+  if (!parsedCode.success) throw notFound()
+
   let code: string
   try {
-    code = normalizeExamCode(rawCode)
+    code = normalizeExamCode(parsedCode.data.code)
   }
   catch {
     throw notFound()
@@ -39,13 +43,16 @@ export default defineEventHandler(async (event) => {
     : null
   const body = await readBody(event).catch(() => undefined)
   const cookieToken = getAttemptCookieToken(event)
-  const parsedGuestBody = guestAttemptBodySchema.safeParse(body)
+  const parsedGuestBody = guestAttemptBodySchema.optional().safeParse(body)
+  if (!parsedGuestBody.success) {
+    throw createError({ statusCode: 400, statusMessage: 'Bad Request', message: 'Data peserta tidak valid' })
+  }
 
   try {
     const result = await startAttempt({
       code,
       user: user ?? undefined,
-      guest: user?.role === 'STUDENT' && user.status === 'APPROVED' ? undefined : parsedGuestBody.success ? parsedGuestBody.data : undefined,
+      guest: parsedGuestBody.data,
       cookieToken,
     })
 
@@ -68,7 +75,7 @@ export default defineEventHandler(async (event) => {
       if (startError.code === 'NOT_FOUND') throw notFound()
       if (startError.code === 'UNAUTHORIZED') throw createError({ statusCode: 401, statusMessage: 'Unauthorized', message: startError.message })
       if (startError.code === 'FORBIDDEN') throw createError({ statusCode: 403, statusMessage: 'Forbidden', message: startError.message })
-      if (startError.code === 'FINISHED') throw createError({ statusCode: 409, statusMessage: 'Conflict', message: startError.message })
+      if (startError.code === 'FINISHED' || startError.code === 'GUEST_FINISHED') throw createError({ statusCode: 409, statusMessage: 'Conflict', message: startError.message })
       if (startError.code === 'INVALID_GUEST') throw createError({ statusCode: 400, statusMessage: 'Bad Request', message: startError.message })
     }
     throw createError({ statusCode: 500, statusMessage: 'Internal Server Error', message: 'Ujian gagal dimulai' })

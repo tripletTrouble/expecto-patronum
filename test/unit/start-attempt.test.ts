@@ -85,6 +85,58 @@ describe('startAttempt', () => {
     await expect(startAttempt({ code: 'ABCD2345', user: { ...student, role: 'TEACHER' }, now })).rejects.toMatchObject({ code: 'FORBIDDEN' })
   })
 
+  it('uses guest attempts for guest-only exams for approved students, teachers, and admins', async () => {
+    findFirstExam.mockResolvedValue(exam('GUEST_ONLY'))
+
+    for (const user of [student, { id: 'teacher-1', role: 'TEACHER' as const, status: 'APPROVED' as const }, { id: 'admin-1', role: 'ADMIN' as const, status: 'APPROVED' as const }]) {
+      await startAttempt({ code: 'ABCD2345', user, guest: { name: 'Guest Student' }, now })
+    }
+
+    expect(createAttempt).toHaveBeenCalledTimes(3)
+    expect(createAttempt.mock.calls.every(call => call[0].data.userId === undefined)).toBe(true)
+  })
+
+  it('uses a guest attempt for guest-only exams even for an approved student', async () => {
+    findFirstExam.mockResolvedValue(exam('GUEST_ONLY'))
+
+    const result = await startAttempt({ code: 'ABCD2345', user: student, guest: { name: 'Guest Student' }, now })
+
+    expect(result).toHaveProperty('guestToken')
+    expect(createAttempt).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ userId: undefined, guestName: 'Guest Student' }) }))
+  })
+
+  it('uses guest attempts for anonymous and non-student requesters on both-mode exams', async () => {
+    findFirstExam.mockResolvedValue(exam('BOTH'))
+
+    await startAttempt({ code: 'ABCD2345', guest: { name: 'Anonymous Guest' }, now })
+    await startAttempt({ code: 'ABCD2345', user: { id: 'teacher-1', role: 'TEACHER', status: 'APPROVED' }, guest: { name: 'Teacher Guest' }, now })
+
+    expect(createAttempt).toHaveBeenCalledTimes(2)
+    expect(createAttempt.mock.calls.every(call => call[0].data.userId === undefined)).toBe(true)
+  })
+
+  it('uses an account attempt for approved students on both-mode exams', async () => {
+    findFirstExam.mockResolvedValue(exam('BOTH'))
+
+    await startAttempt({ code: 'ABCD2345', user: student, guest: { name: 'Ignored guest data' }, now })
+
+    expect(createAttempt).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ userId: 'student-1', guestName: undefined }) }))
+  })
+
+  it('maps an unpublished exam to not found', async () => {
+    findFirstExam.mockResolvedValue(null)
+
+    await expect(startAttempt({ code: 'ABCD2345', guest: { name: 'Guest' }, now })).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+
+  it('rejects a submitted guest attempt from its cookie', async () => {
+    findFirstAttempt.mockResolvedValue({ status: 'SUBMITTED', startedAt: now, deadlineAt: now })
+
+    await expect(startAttempt({ code: 'ABCD2345', cookieToken: 'submitted-cookie', guest: { name: 'Guest' }, now }))
+      .rejects.toMatchObject({ code: 'GUEST_FINISHED' })
+    expect(createAttempt).not.toHaveBeenCalled()
+  })
+
   it('starts a guest attempt and stores only the token hash', async () => {
     const result = await startAttempt({ code: 'ABCD2345', guest: { name: 'Guest Student', identifier: 'A-1' }, now })
     const token = result.guestToken!

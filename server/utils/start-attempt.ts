@@ -37,7 +37,7 @@ type StartAttemptInput = {
 
 export class StartAttemptError extends Error {
   constructor(
-    public readonly code: 'NOT_FOUND' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'FINISHED' | 'INVALID_GUEST',
+    public readonly code: 'NOT_FOUND' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'FINISHED' | 'INVALID_GUEST' | 'GUEST_FINISHED',
     message: string,
   ) {
     super(message)
@@ -134,6 +134,7 @@ export async function startAttempt(input: StartAttemptInput): Promise<StartAttem
   if (!isAccountAttempt && tokenHash) {
     const existing = await prisma.attempt.findFirst({ where: { examId: exam.id, tokenHash }, select: attemptSelect })
     if (existing?.status === 'IN_PROGRESS') return resultFromAttempt(existing, now)
+    if (existing) throw new StartAttemptError('GUEST_FINISHED', 'Ujian ini sudah selesai')
   }
   if (!isAccountAttempt && !input.guest) {
     throw new StartAttemptError('INVALID_GUEST', 'Data peserta tamu tidak valid')
