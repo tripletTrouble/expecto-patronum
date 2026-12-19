@@ -2,19 +2,25 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ANSWER_SAVE_GRACE_MS, saveAnswer, SaveAnswerError } from '../../server/utils/save-answer'
 
-const { findFirstExam, findUniqueAttempt, findFirstAttempt, upsertAnswer, deleteAnswers } = vi.hoisted(() => ({
+const { findFirstExam, findUniqueAttempt, findFirstAttempt, upsertAnswer, deleteAnswers, claimAttempt, transaction, finalizeExpired } = vi.hoisted(() => ({
   findFirstExam: vi.fn(),
   findUniqueAttempt: vi.fn(),
   findFirstAttempt: vi.fn(),
   upsertAnswer: vi.fn(),
   deleteAnswers: vi.fn(),
+  claimAttempt: vi.fn(),
+  transaction: vi.fn(),
+  finalizeExpired: vi.fn(),
 }))
+
+vi.mock('../../server/utils/finalize-attempt', () => ({ finalizeAttempt: finalizeExpired, FINALIZE_GRACE_MS: 5_000 }))
 
 vi.mock('../../server/utils/prisma', () => ({
   prisma: {
     exam: { findFirst: findFirstExam },
     attempt: { findUnique: findUniqueAttempt, findFirst: findFirstAttempt },
     answer: { upsert: upsertAnswer, deleteMany: deleteAnswers },
+    $transaction: transaction,
   },
 }))
 
@@ -49,6 +55,12 @@ beforeEach(() => {
   findFirstExam.mockResolvedValue({ id: 'exam-1' })
   findUniqueAttempt.mockResolvedValue({ id: 'attempt-1', status: 'IN_PROGRESS', deadlineAt, snapshot: snapshot() })
   findFirstAttempt.mockResolvedValue(null)
+  finalizeExpired.mockResolvedValue({ status: 'EXPIRED', score: 0, maxScore: 1, percentage: 0 })
+  claimAttempt.mockResolvedValue({ count: 1 })
+  transaction.mockImplementation((callback: (transaction: unknown) => unknown) => callback({
+    attempt: { findUnique: findUniqueAttempt, findFirst: findFirstAttempt, updateMany: claimAttempt },
+    answer: { upsert: upsertAnswer, deleteMany: deleteAnswers },
+  }))
   upsertAnswer.mockResolvedValue({ updatedAt: now })
 })
 

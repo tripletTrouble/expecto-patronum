@@ -5,6 +5,7 @@ import type { Prisma } from '../../prisma/generated/prisma/client'
 import { normalizeExamCode } from './exam-code'
 import { toClientExamSnapshot, type ClientExamSnapshot, type ExamSnapshot } from './exam-snapshot'
 import { prisma } from './prisma'
+import { finalizeAttempt, FINALIZE_GRACE_MS } from './finalize-attempt'
 
 export class GetAttemptError extends Error {
   constructor(public readonly code: 'NOT_FOUND', message: string) {
@@ -121,7 +122,12 @@ export async function getAttempt(input: GetAttemptInput): Promise<AttemptState> 
     : null)
 
   if (!attempt) throw new GetAttemptError('NOT_FOUND', 'Ujian atau percobaan tidak ditemukan')
-  if (attempt.status === 'IN_PROGRESS') return inProgressState(attempt, now)
+  if (attempt.status === 'IN_PROGRESS') {
+    if (now.getTime() > attempt.deadlineAt.getTime() + FINALIZE_GRACE_MS) {
+      return finalizeAttempt({ code, studentId: input.studentId, cookieToken: input.cookieToken, reason: 'expired', now })
+    }
+    return inProgressState(attempt, now)
+  }
   return finishedState(attempt)
 }
 
