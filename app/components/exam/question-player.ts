@@ -1,5 +1,8 @@
 import type { Component } from 'vue'
-import QuestionPlayerPlaceholder from './QuestionPlayerPlaceholder.vue'
+import MatchingPlayer from './MatchingPlayer.vue'
+import MultipleChoicePlayer from './MultipleChoicePlayer.vue'
+import SingleChoicePlayer from './SingleChoicePlayer.vue'
+import TrueFalsePlayer from './TrueFalsePlayer.vue'
 
 export type ExamQuestionType = 'SINGLE' | 'MULTIPLE' | 'TRUE_FALSE' | 'MATCHING'
 
@@ -24,8 +27,8 @@ export type QuestionPlayerProps = {
 }
 
 export const questionPlayerMap: Record<ExamQuestionType, Component> = {
-  SINGLE: QuestionPlayerPlaceholder,
-  MULTIPLE: QuestionPlayerPlaceholder,
-  TRUE_FALSE: QuestionPlayerPlaceholder,
-  MATCHING: QuestionPlayerPlaceholder,
+  SINGLE: SingleChoicePlayer,
+  MULTIPLE: MultipleChoicePlayer,
+  TRUE_FALSE: TrueFalsePlayer,
+  MATCHING: MatchingPlayer,
 }
