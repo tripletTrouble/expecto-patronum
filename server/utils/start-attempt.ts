@@ -2,16 +2,13 @@ import { createHash, randomBytes } from 'node:crypto'
 
 import { Prisma } from '../../prisma/generated/prisma/client'
 import type { H3Event } from 'h3'
-import { z } from 'zod'
 
+import { guestAttemptBodySchema, type GuestAttemptBody } from '../../shared/exam-attempt'
 import { normalizeExamCode } from './exam-code'
 import { buildExamSnapshot, type ExamSnapshot } from './exam-snapshot'
 import { prisma } from './prisma'
 
-export const guestAttemptBodySchema = z.object({
-  name: z.string().trim().min(1, 'Nama wajib diisi').max(100, 'Nama terlalu panjang'),
-  identifier: z.string().trim().max(100, 'Identitas terlalu panjang').optional(),
-}).strict()
+export { guestAttemptBodySchema }
 
 export const guestAttemptCookieName = 'exam_attempt'
 
@@ -30,7 +27,7 @@ type StartAttemptInput = {
     role: 'ADMIN' | 'TEACHER' | 'STUDENT'
     status: 'APPROVED' | 'PENDING' | 'REJECTED'
   }
-  guest?: z.infer<typeof guestAttemptBodySchema>
+  guest?: GuestAttemptBody
   guestBodyInvalid?: boolean
   cookieToken?: string
   now?: Date

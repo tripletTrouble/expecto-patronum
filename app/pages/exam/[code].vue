@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { guestAttemptBodySchema, type GuestAttemptBody } from '../../../shared/exam-attempt'
+import { safeRedirect } from '../../utils/safe-redirect'
+
 type PublicExamInfo = {
   title: string
   description: string | null
@@ -7,9 +10,31 @@ type PublicExamInfo = {
   access: 'ACCOUNT_ONLY' | 'GUEST_ONLY' | 'BOTH'
 }
 
+type CurrentUser = {
+  role: 'ADMIN' | 'TEACHER' | 'STUDENT'
+  status: 'APPROVED' | 'PENDING' | 'REJECTED'
+}
+
+type AttemptState
+  = | { status: 'IN_PROGRESS', deadlineAt: string, serverTime: string }
+    | { status: 'SUBMITTED' | 'EXPIRED', score: number | null, maxScore: number | null, percentage: number | null }
+
 const route = useRoute()
 const code = computed(() => String(route.params.code ?? ''))
+const requestFetch = useRequestFetch()
+const guestForm = reactive<GuestAttemptBody>({ name: '', identifier: '' })
+const formError = ref('')
+const isStarting = ref(false)
+
 const { data: exam } = await useFetch<PublicExamInfo>(() => `/api/exam/${encodeURIComponent(code.value)}`)
+const { data: currentUser } = await useAsyncData<CurrentUser | null>(
+  `exam-user-${code.value}`,
+  () => requestFetch<CurrentUser>('/api/auth/me').catch(() => null),
+)
+const { data: attempt, refresh: refreshAttempt } = await useAsyncData<AttemptState | null>(
+  `exam-attempt-${code.value}`,
+  () => requestFetch<AttemptState>(`/api/exam/${encodeURIComponent(code.value)}/attempt`).catch(() => null),
+)
 
 const accessLabels = {
   ACCOUNT_ONLY: 'Khusus akun',
@@ -17,7 +42,61 @@ const accessLabels = {
   BOTH: 'Akun atau tamu',
 } as const
 
+const returnPath = computed(() => safeRedirect(route.fullPath))
+const loginPath = computed(() => `/login?redirect=${encodeURIComponent(returnPath.value)}`)
+const registerPath = computed(() => `/register?redirect=${encodeURIComponent(returnPath.value)}`)
+const isStudent = computed(() => currentUser.value?.role === 'STUDENT' && currentUser.value.status === 'APPROVED')
+const isStaff = computed(() => currentUser.value?.role === 'TEACHER' || currentUser.value?.role === 'ADMIN')
+const usesGuestForm = computed(() => exam.value?.access === 'GUEST_ONLY' || (exam.value?.access === 'BOTH' && !isStudent.value))
+const guestNameError = computed(() => {
+  if (!guestForm.name || !guestForm.name.trim()) return 'Nama wajib diisi.'
+  if (guestForm.name.trim().length > 100) return 'Nama terlalu panjang.'
+  return ''
+})
+const guestIdentifierError = computed(() => (guestForm.identifier ?? '').trim().length > 100 ? 'Identitas terlalu panjang.' : '')
+const finishedAttempt = computed(() => attempt.value?.status === 'SUBMITTED' || attempt.value?.status === 'EXPIRED' ? attempt.value : null)
+
 useHead(() => ({ title: exam.value ? `${exam.value.title} - Ujian` : 'Ujian tidak ditemukan' }))
+
+function apiErrorMessage(error: unknown) {
+  if (error && typeof error === 'object' && 'data' in error) {
+    const response = error.data as { message?: string } | undefined
+    if (response?.message) return response.message
+  }
+  return 'Ujian gagal dimulai. Silakan coba lagi.'
+}
+
+async function startExam() {
+  formError.value = ''
+  const body = usesGuestForm.value
+    ? { name: guestForm.name, identifier: guestForm.identifier }
+    : undefined
+
+  if (usesGuestForm.value) {
+    const parsed = guestAttemptBodySchema.safeParse(body)
+    if (!parsed.success) {
+      formError.value = parsed.error.issues[0]?.message ?? 'Data peserta tidak valid.'
+      return
+    }
+  }
+
+  isStarting.value = true
+  try {
+    await $fetch(`/api/exam/${encodeURIComponent(code.value)}`, { method: 'POST', body })
+    await navigateTo(`/exam/${encodeURIComponent(code.value)}/take`)
+  }
+  catch (error: unknown) {
+    formError.value = apiErrorMessage(error)
+    await refreshAttempt()
+  }
+  finally {
+    isStarting.value = false
+  }
+}
+
+async function continueExam() {
+  await navigateTo(`/exam/${encodeURIComponent(code.value)}/take`)
+}
 </script>
 
 <template>
@@ -45,28 +124,188 @@ useHead(() => ({ title: exam.value ? `${exam.value.title} - Ujian` : 'Ujian tida
           <div class="rounded-xl bg-white/6 p-4">
             <dt class="text-sm text-indigo-100/60">
               Durasi
-            </dt>
-            <dd class="mt-1 font-semibold">
+            </dt><dd class="mt-1 font-semibold">
               {{ exam.duration }} menit
             </dd>
           </div>
           <div class="rounded-xl bg-white/6 p-4">
             <dt class="text-sm text-indigo-100/60">
               Jumlah soal
-            </dt>
-            <dd class="mt-1 font-semibold">
+            </dt><dd class="mt-1 font-semibold">
               {{ exam.questionCount }} soal
             </dd>
           </div>
           <div class="rounded-xl bg-white/6 p-4">
             <dt class="text-sm text-indigo-100/60">
               Akses
-            </dt>
-            <dd class="mt-1 font-semibold">
+            </dt><dd class="mt-1 font-semibold">
               {{ accessLabels[exam.access] }}
             </dd>
           </div>
         </dl>
+
+        <div class="mt-8 rounded-xl bg-cyan-300/10 p-4 text-sm leading-6 text-cyan-50">
+          Timer dimulai segera setelah ujian dimulai dan tidak dapat dijeda.
+        </div>
+
+        <div
+          v-if="finishedAttempt"
+          class="mt-8 space-y-3"
+          role="status"
+        >
+          <h2 class="text-xl font-semibold">
+            Ujian sudah selesai
+          </h2>
+          <p class="text-indigo-100/75">
+            Nilai kamu: <strong>{{ finishedAttempt.score ?? 0 }} / {{ finishedAttempt.maxScore ?? 0 }}</strong>
+            <span v-if="finishedAttempt.percentage !== null"> ({{ finishedAttempt.percentage }}%)</span>
+          </p>
+        </div>
+
+        <div
+          v-else-if="attempt?.status === 'IN_PROGRESS'"
+          class="mt-8 space-y-4"
+        >
+          <p class="text-indigo-100/75">
+            Kamu memiliki ujian yang sedang berlangsung.
+          </p>
+          <UButton
+            block
+            size="lg"
+            @click="continueExam"
+          >
+            Lanjutkan ujian
+          </UButton>
+        </div>
+
+        <template v-else-if="isStaff && exam.access === 'ACCOUNT_ONLY'">
+          <UAlert
+            class="mt-8"
+            color="warning"
+            variant="soft"
+            title="Ujian untuk akun siswa"
+            description="Masuk sebagai siswa yang disetujui untuk mengikuti ujian ini."
+          />
+        </template>
+
+        <template v-else-if="exam.access === 'ACCOUNT_ONLY' && !isStudent">
+          <div class="mt-8 space-y-4">
+            <p class="text-indigo-100/75">
+              Ujian ini hanya dapat diikuti oleh akun siswa.
+            </p>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <UButton
+                block
+                size="lg"
+                :to="loginPath"
+              >
+                Masuk
+              </UButton>
+              <UButton
+                block
+                size="lg"
+                variant="outline"
+                color="neutral"
+                :to="registerPath"
+              >
+                Daftar
+              </UButton>
+            </div>
+          </div>
+        </template>
+
+        <template v-else-if="usesGuestForm">
+          <form
+            class="mt-8 space-y-5"
+            @submit.prevent="startExam"
+          >
+            <div>
+              <label
+                for="guest-name"
+                class="mb-2 block text-sm font-medium"
+              >Nama peserta <span aria-hidden="true">*</span></label>
+              <UInput
+                id="guest-name"
+                v-model="guestForm.name"
+                name="name"
+                autocomplete="name"
+                required
+                maxlength="100"
+                class="w-full"
+                size="lg"
+              />
+              <p
+                class="mt-1 min-h-5 text-sm text-red-200"
+                aria-live="polite"
+              >
+                {{ guestNameError }}
+              </p>
+            </div>
+            <div>
+              <label
+                for="guest-identifier"
+                class="mb-2 block text-sm font-medium"
+              >Kelas atau nomor peserta <span class="text-indigo-100/60">(opsional)</span></label>
+              <UInput
+                id="guest-identifier"
+                v-model="guestForm.identifier"
+                name="identifier"
+                maxlength="100"
+                class="w-full"
+                size="lg"
+              />
+              <p
+                class="mt-1 min-h-5 text-sm text-red-200"
+                aria-live="polite"
+              >
+                {{ guestIdentifierError }}
+              </p>
+            </div>
+            <UAlert
+              v-if="formError"
+              color="error"
+              variant="soft"
+              :description="formError"
+              role="alert"
+            />
+            <UButton
+              type="submit"
+              block
+              size="lg"
+              :loading="isStarting"
+            >
+              Mulai ujian
+            </UButton>
+            <UButton
+              v-if="exam.access === 'BOTH'"
+              block
+              variant="link"
+              :to="loginPath"
+            >
+              Masuk sebagai siswa
+            </UButton>
+          </form>
+        </template>
+
+        <template v-else-if="isStudent">
+          <div class="mt-8 space-y-4">
+            <UAlert
+              v-if="formError"
+              color="error"
+              variant="soft"
+              :description="formError"
+              role="alert"
+            />
+            <UButton
+              block
+              size="lg"
+              :loading="isStarting"
+              @click="startExam"
+            >
+              Mulai ujian
+            </UButton>
+          </div>
+        </template>
       </UCard>
 
       <UCard
