@@ -35,6 +35,7 @@ export function createAutosaveQueue(options: {
   retryDelaysMs?: readonly number[]
 }) {
   const pending = new Map<string, PendingSave>()
+  const failed = new Set<string>()
   const running = new Map<string, Promise<void>>()
   const waiters = new Set<() => void>()
   const status = ref<AutosaveStatus>('idle')
@@ -98,6 +99,7 @@ export function createAutosaveQueue(options: {
           }
           if (!isRetryableError(error)) {
             pending.set(questionId, item)
+            failed.add(questionId)
             status.value = 'failed'
             break
           }
@@ -111,7 +113,7 @@ export function createAutosaveQueue(options: {
     finally {
       running.delete(questionId)
       const latest = pending.get(questionId)
-      if (latest) {
+      if (latest && !failed.has(questionId)) {
         latest.timer = setTimeout(() => {
           void run(questionId, latest)
         }, debounceMs)
@@ -122,6 +124,7 @@ export function createAutosaveQueue(options: {
 
   function enqueue(questionId: string, response: QuestionAnswer) {
     if (stopped) return
+    failed.delete(questionId)
     const existing = pending.get(questionId)
     if (existing?.timer) clearTimeout(existing.timer)
     const item: PendingSave = { response, timer: null, version: (existing?.version ?? 0) + 1 }
@@ -148,6 +151,7 @@ export function createAutosaveQueue(options: {
     cancelOfflineWait = null
     for (const item of pending.values()) if (item.timer) clearTimeout(item.timer)
     pending.clear()
+    failed.clear()
     notify()
   }
 

@@ -62,6 +62,8 @@ describe('exam autosave queue', () => {
     await Promise.resolve()
     expect(queue.status.value).toBe('failed')
     expect(queue.hasUnsaved.value).toBe(true)
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(save).toHaveBeenCalledOnce()
   })
 
   it('cancels the offline wait when stopped', async () => {
