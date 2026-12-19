@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { questionPlayerMap, type ClientExamQuestion, type QuestionAnswer } from '../../../components/exam/question-player'
 import { useExamAutosave } from '../../../composables/useExamAutosave'
+import { useExamTimer } from '../../../composables/useExamTimer'
 
 type ExamInfo = {
   title: string
@@ -34,6 +35,8 @@ const isQuestionPanelOpen = ref(false)
 const currentIndex = ref(0)
 const answers = reactive<Record<string, QuestionAnswer>>({})
 const serverTime = ref<string | null>(null)
+const timeExpired = ref(false)
+let expirySubmitPromise: Promise<void> | null = null
 
 const { data: exam, error: examError, status: examStatus, refresh: refreshExam } = await useAsyncData<ExamInfo>(
   `exam-take-info-${code.value}`,
@@ -54,9 +57,17 @@ const errorMessage = computed(() => {
   if (attemptError.value && getErrorStatus(attemptError.value) === 404) return 'Percobaan tidak ditemukan.'
   return 'Ujian gagal dimuat. Periksa koneksi lalu coba lagi.'
 })
+const timer = useExamTimer({
+  onExpire: () => { void submitWhenExpired() },
+})
+const timerFormatted = computed(() => timer.formatted.value)
+const timerWarning = computed(() => timer.warning.value)
 const autosave = useExamAutosave({
   code: code.value,
-  onServerTime: (value) => { serverTime.value = value },
+  onServerTime: (value) => {
+    serverTime.value = value
+    timer.syncServerTime(value)
+  },
   onFinished: async () => { await navigateTo(`/exam/${encodeURIComponent(code.value)}/result`) },
 })
 const saveStatusText = computed(() => {
@@ -69,6 +80,8 @@ const saveStatusText = computed(() => {
 
 watch(attempt, (value) => {
   if (!value || value.status !== 'IN_PROGRESS') return
+  serverTime.value = value.serverTime
+  timer.sync({ deadlineAt: value.deadlineAt, serverTime: value.serverTime })
   for (const savedAnswer of value.answers) answers[savedAnswer.questionId] = savedAnswer.response
 }, { immediate: true })
 
@@ -117,6 +130,31 @@ function nextQuestion() {
 function updateAnswer(questionId: string, answer: QuestionAnswer) {
   answers[questionId] = answer
   autosave.enqueue(questionId, answer)
+}
+
+const submitRetryDelaysMs = [1_000, 2_000, 4_000] as const
+
+async function submitWhenExpired() {
+  if (expirySubmitPromise) return expirySubmitPromise
+  timeExpired.value = true
+  expirySubmitPromise = (async () => {
+    await autosave.flush()
+    let submitted = false
+    for (let attempt = 0; attempt < submitRetryDelaysMs.length; attempt += 1) {
+      if (attempt > 0) await new Promise(resolve => setTimeout(resolve, submitRetryDelaysMs[attempt - 1] ?? 4_000))
+      try {
+        await $fetch(`/api/exam/${encodeURIComponent(code.value)}/submit`, { method: 'POST', body: {} })
+        submitted = true
+        break
+      }
+      catch {
+        // The next attempt read finalises an expired attempt on the server.
+      }
+    }
+    if (!submitted) await refreshAttempt().catch(() => undefined)
+    await navigateTo(`/exam/${encodeURIComponent(code.value)}/result`)
+  })()
+  return expirySubmitPromise
 }
 
 async function retry() {
@@ -169,7 +207,10 @@ async function retry() {
             </p>
           </div>
           <div class="flex items-center gap-2 text-xs text-indigo-100/70 sm:text-sm">
-            <span class="rounded-full border border-white/10 px-3 py-1">Timer akan tampil di sini</span>
+            <span
+              class="rounded-full border border-cyan-200/30 bg-cyan-200/10 px-3 py-1 font-semibold tabular-nums text-cyan-50"
+              aria-label="Sisa waktu"
+            >{{ timerFormatted }}</span>
             <span
               class="rounded-full border border-white/10 px-3 py-1"
               role="status"
@@ -177,6 +218,37 @@ async function retry() {
             >{{ saveStatusText }}</span>
           </div>
         </header>
+
+        <UAlert
+          v-if="timeExpired"
+          class="mb-4"
+          color="warning"
+          variant="soft"
+          title="Waktu habis"
+          description="Jawaban sedang dikirim dan ujian akan diselesaikan."
+          role="alert"
+          aria-live="assertive"
+        />
+        <UAlert
+          v-else-if="timerWarning === 'one-minute'"
+          class="mb-4"
+          color="warning"
+          variant="soft"
+          title="Sisa waktu 1 menit"
+          description="Segera periksa jawaban kamu."
+          role="alert"
+          aria-live="assertive"
+        />
+        <UAlert
+          v-else-if="timerWarning === 'five-minutes'"
+          class="mb-4"
+          color="warning"
+          variant="soft"
+          title="Sisa waktu 5 menit"
+          description="Segera periksa jawaban kamu."
+          role="alert"
+          aria-live="assertive"
+        />
 
         <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_15rem]">
           <section
