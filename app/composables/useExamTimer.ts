@@ -43,13 +43,18 @@ export function createExamTimer(options: {
   const warning = ref<ExamTimerWarning>('none')
   const expired = ref(false)
   let deadlineMs: number | null = null
+  let lastRemainingMs: number | null = null
   let serverOffsetMs = 0
   let latestServerTimeMs: number | null = null
   let interval: ReturnType<typeof setInterval> | null = null
 
   function tick() {
     if (deadlineMs === null) return
-    remainingMs.value = Math.max(0, deadlineMs - (now() + serverOffsetMs))
+    const calculatedRemainingMs = Math.max(0, deadlineMs - (now() + serverOffsetMs))
+    lastRemainingMs = lastRemainingMs === null
+      ? calculatedRemainingMs
+      : Math.min(lastRemainingMs, calculatedRemainingMs)
+    remainingMs.value = lastRemainingMs
     warning.value = warningFor(remainingMs.value)
     if (remainingMs.value === 0 && !expired.value) {
       expired.value = true

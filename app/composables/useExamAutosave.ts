@@ -138,7 +138,7 @@ export function createAutosaveQueue(options: {
     }, debounceMs)
   }
 
-  async function flush() {
+  async function flush(timeoutMs = Number.POSITIVE_INFINITY) {
     for (const item of pending.values()) {
       if (item.timer) clearTimeout(item.timer)
       item.timer = null
@@ -146,8 +146,24 @@ export function createAutosaveQueue(options: {
     for (const [questionId, item] of pending) {
       if (!failed.has(questionId)) void run(questionId, item)
     }
-    while (!waitForIdle()) await new Promise<void>(resolve => waiters.add(resolve))
-    return failed.size === 0
+    const waitForCompletion = new Promise<boolean>((resolve) => {
+      if (waitForIdle()) {
+        resolve(failed.size === 0)
+        return
+      }
+      waiters.add(() => resolve(failed.size === 0))
+    })
+    if (!Number.isFinite(timeoutMs)) return waitForCompletion
+    let timeoutHandle: ReturnType<typeof setTimeout> | null = null
+    const timeout = new Promise<boolean>((resolve) => {
+      timeoutHandle = setTimeout(() => {
+        stop()
+        resolve(false)
+      }, Math.max(0, timeoutMs))
+    })
+    const result = await Promise.race([waitForCompletion, timeout])
+    if (timeoutHandle) clearTimeout(timeoutHandle)
+    return result
   }
 
   function stop() {

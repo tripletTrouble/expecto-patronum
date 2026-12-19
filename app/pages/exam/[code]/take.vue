@@ -138,7 +138,7 @@ async function submitWhenExpired() {
   if (expirySubmitPromise) return expirySubmitPromise
   timeExpired.value = true
   expirySubmitPromise = (async () => {
-    await autosave.flush()
+    await autosave.flush(1_500)
     let submitted = false
     for (let attempt = 0; attempt < submitRetryDelaysMs.length; attempt += 1) {
       if (attempt > 0) await new Promise(resolve => setTimeout(resolve, submitRetryDelaysMs[attempt - 1] ?? 4_000))

@@ -53,6 +53,19 @@ describe('exam timer', () => {
     expect(timer.remainingMs.value).toBe(10 * 60_000)
   })
 
+  it('does not extend the countdown when the device clock moves backward', () => {
+    let deviceNow = Date.parse('2026-01-01T10:00:00.000Z')
+    const timer = createExamTimer({ now: () => deviceNow })
+    timer.sync({ deadlineAt: '2026-01-01T10:05:00.000Z', serverTime: '2026-01-01T10:00:00.000Z' })
+
+    deviceNow += 60_000
+    timer.tick()
+    expect(timer.remainingMs.value).toBe(4 * 60_000)
+    deviceNow -= 10 * 60_000
+    timer.tick()
+    expect(timer.remainingMs.value).toBe(4 * 60_000)
+  })
+
   it('reports warning thresholds and formats hours', () => {
     const timer = createExamTimer({ now: () => Date.parse('2026-01-01T10:00:00.000Z') })
     timer.sync({ deadlineAt: '2026-01-01T10:05:00.000Z', serverTime: '2026-01-01T10:00:00.000Z' })
