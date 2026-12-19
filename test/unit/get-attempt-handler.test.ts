@@ -103,9 +103,9 @@ describe('get attempt endpoint', () => {
   })
 
   it('returns finished attempt data without question content', async () => {
-    getAttempt.mockResolvedValue({ status: 'EXPIRED', score: 4, maxScore: 5, percentage: 80 })
+    getAttempt.mockResolvedValue({ status: 'EXPIRED', participantName: 'Budi', score: 4, maxScore: 5, percentage: 80 })
     const handler = (await import('../../server/api/exam/[code]/attempt.get')).default
 
-    await expect(handler({} as never)).resolves.toEqual({ status: 'EXPIRED', score: 4, maxScore: 5, percentage: 80 })
+    await expect(handler({} as never)).resolves.toEqual({ status: 'EXPIRED', participantName: 'Budi', score: 4, maxScore: 5, percentage: 80 })
   })
 })

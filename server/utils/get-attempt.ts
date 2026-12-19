@@ -26,6 +26,7 @@ type InProgressAttemptState = {
 
 type FinishedAttemptState = {
   status: 'SUBMITTED' | 'EXPIRED'
+  participantName: string
   score: number | null
   maxScore: number | null
   percentage: number | null
@@ -52,6 +53,8 @@ const finishedAttemptSelect = {
   status: true,
   score: true,
   maxScore: true,
+  guestName: true,
+  user: { select: { name: true } },
 } as const
 
 function hashToken(token: string) {
@@ -85,6 +88,7 @@ function finishedState(
 
   return {
     status: attempt.status,
+    participantName: attempt.user?.name ?? attempt.guestName ?? 'Peserta',
     score: attempt.score,
     maxScore: attempt.maxScore,
     percentage: percentage(attempt.score, attempt.maxScore),
@@ -124,7 +128,11 @@ export async function getAttempt(input: GetAttemptInput): Promise<AttemptState> 
   if (!attempt) throw new GetAttemptError('NOT_FOUND', 'Ujian atau percobaan tidak ditemukan')
   if (attempt.status === 'IN_PROGRESS') {
     if (now.getTime() > attempt.deadlineAt.getTime() + FINALIZE_GRACE_MS) {
-      return finalizeAttempt({ code, studentId: input.studentId, cookieToken: input.cookieToken, reason: 'expired', now })
+      const finalized = await finalizeAttempt({ code, studentId: input.studentId, cookieToken: input.cookieToken, reason: 'expired', now })
+      return {
+        ...finalized,
+        participantName: attempt.user?.name ?? attempt.guestName ?? 'Peserta',
+      }
     }
     return inProgressState(attempt, now)
   }

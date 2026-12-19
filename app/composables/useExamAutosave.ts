@@ -144,7 +144,8 @@ export function createAutosaveQueue(options: {
       item.timer = null
     }
     for (const [questionId, item] of pending) {
-      if (!failed.has(questionId)) void run(questionId, item)
+      failed.delete(questionId)
+      void run(questionId, item)
     }
     const waitForCompletion = new Promise<boolean>((resolve) => {
       if (waitForIdle()) {
@@ -157,7 +158,6 @@ export function createAutosaveQueue(options: {
     let timeoutHandle: ReturnType<typeof setTimeout> | null = null
     const timeout = new Promise<boolean>((resolve) => {
       timeoutHandle = setTimeout(() => {
-        stop()
         resolve(false)
       }, Math.max(0, timeoutMs))
     })
