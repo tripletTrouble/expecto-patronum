@@ -43,6 +43,19 @@ describe('exam timer', () => {
     expect(timer.remainingMs.value).toBe(4 * 60_000)
   })
 
+  it('allows a later server response to correct a forward device-clock jump', () => {
+    let deviceNow = Date.parse('2026-01-01T10:00:00.000Z')
+    const timer = createExamTimer({ now: () => deviceNow })
+    timer.sync({ deadlineAt: '2026-01-01T10:10:00.000Z', serverTime: '2026-01-01T10:00:00.000Z' })
+
+    deviceNow += 5 * 60_000
+    timer.tick()
+    expect(timer.remainingMs.value).toBe(5 * 60_000)
+
+    timer.syncServerTime('2026-01-01T10:01:00.000Z')
+    expect(timer.remainingMs.value).toBe(9 * 60_000)
+  })
+
   it('recalculates after a long sleep instead of counting down ticks', () => {
     let deviceNow = Date.parse('2026-01-01T10:00:00.000Z')
     const timer = createExamTimer({ now: () => deviceNow })

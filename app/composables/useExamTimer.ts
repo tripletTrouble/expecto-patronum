@@ -71,6 +71,9 @@ export function createExamTimer(options: {
     if (serverTimeMs !== null && (latestServerTimeMs === null || serverTimeMs >= latestServerTimeMs)) {
       latestServerTimeMs = serverTimeMs
       serverOffsetMs = serverTimeMs - now()
+      // A fresh server response is the authority for correcting a device clock
+      // jump. The clamp still applies between responses.
+      lastRemainingMs = null
     }
     tick()
   }
