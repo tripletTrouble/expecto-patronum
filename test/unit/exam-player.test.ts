@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { createAutosaveQueue } from '../../app/composables/useExamAutosave'
 import { calculateMatchingLines, connectMatchingPair, normalizeMatchingPairs, removeMatchingPair } from '../../app/components/exam/matching-pairs'
 import { createPlayerContentRenderer } from '../../app/components/exam/player-content'
 import {
@@ -11,6 +12,9 @@ import {
   setTrueFalseAnswer,
   toggleMultipleAnswer,
 } from '../../app/components/exam/player-answers'
+
+beforeEach(() => vi.useFakeTimers())
+afterEach(() => vi.useRealTimers())
 
 describe('exam player answer normalization', () => {
   it('restores only one valid single-choice option', () => {
@@ -45,6 +49,19 @@ describe('exam player answer normalization', () => {
     const answered = setTrueFalseAnswer({}, 'statement-1', true, ['statement-1', 'statement-2'])
     expect(setTrueFalseAnswer(answered, 'statement-1', false, ['statement-1'])).toEqual({ 'statement-1': false })
     expect(clearTrueFalseAnswer(answered, 'statement-1')).toEqual({})
+  })
+
+  it('sends player-shaped answers through the autosave queue', async () => {
+    const save = vi.fn().mockResolvedValue({ serverTime: '2026-01-01T00:00:00.000Z' })
+    const queue = createAutosaveQueue({ save, debounceMs: 0 })
+    const response = toggleMultipleAnswer([], 'option-1', ['option-1', 'option-2'])
+
+    queue.enqueue('question-1', response)
+    await vi.advanceTimersByTimeAsync(0)
+    await Promise.resolve()
+
+    expect(save).toHaveBeenCalledWith('question-1', ['option-1'])
+    queue.stop()
   })
 })
 
