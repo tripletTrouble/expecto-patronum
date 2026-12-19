@@ -4,7 +4,7 @@ import type { QuestionAnswer } from '../components/exam/question-player'
 export const AUTOSAVE_DEBOUNCE_MS = 350
 const RETRY_DELAYS_MS = [500, 1_000, 2_000, 4_000, 8_000] as const
 
-export type AutosaveStatus = 'idle' | 'saving' | 'saved' | 'retrying' | 'offline'
+export type AutosaveStatus = 'idle' | 'saving' | 'saved' | 'retrying' | 'offline' | 'failed'
 export type AutosaveRequest = (questionId: string, response: QuestionAnswer) => Promise<{ serverTime?: string }>
 
 type PendingSave = { response: QuestionAnswer, timer: ReturnType<typeof setTimeout> | null, version: number }
@@ -43,6 +43,7 @@ export function createAutosaveQueue(options: {
   const debounceMs = options.debounceMs ?? AUTOSAVE_DEBOUNCE_MS
   const retryDelays = options.retryDelaysMs ?? RETRY_DELAYS_MS
   let stopped = false
+  let cancelOfflineWait: (() => void) | null = null
 
   const notify = () => {
     if (pending.size === 0 && running.size === 0) {
@@ -55,6 +56,22 @@ export function createAutosaveQueue(options: {
 
   const waitForIdle = () => pending.size === 0 && running.size === 0
 
+  const waitForOnline = () => new Promise<boolean>((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const finish = (resumed: boolean) => {
+      if (timer) clearTimeout(timer)
+      cancelOfflineWait = null
+      resolve(resumed)
+    }
+    const check = () => {
+      if (stopped) return finish(false)
+      if (online()) return finish(true)
+      timer = setTimeout(check, 250)
+    }
+    cancelOfflineWait = () => finish(false)
+    check()
+  })
+
   async function run(questionId: string, item: PendingSave) {
     if (stopped || item.version !== pending.get(questionId)?.version) return
     if (running.has(questionId)) return
@@ -66,10 +83,7 @@ export function createAutosaveQueue(options: {
       while (!stopped) {
         if (!online()) {
           status.value = 'offline'
-          await new Promise<void>((resolve) => {
-            const check = () => online() ? resolve() : setTimeout(check, 250)
-            check()
-          })
+          if (!await waitForOnline() || stopped) break
         }
         try {
           const result = await options.save(questionId, item.response)
@@ -82,7 +96,11 @@ export function createAutosaveQueue(options: {
             options.onFinished?.()
             break
           }
-          if (!isRetryableError(error)) break
+          if (!isRetryableError(error)) {
+            pending.set(questionId, item)
+            status.value = 'failed'
+            break
+          }
           status.value = 'retrying'
           const delay = retryDelays[Math.min(attempt, retryDelays.length - 1)] ?? 8_000
           attempt += 1
@@ -126,6 +144,8 @@ export function createAutosaveQueue(options: {
 
   function stop() {
     stopped = true
+    cancelOfflineWait?.()
+    cancelOfflineWait = null
     for (const item of pending.values()) if (item.timer) clearTimeout(item.timer)
     pending.clear()
     notify()

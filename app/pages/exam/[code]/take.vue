@@ -63,6 +63,7 @@ const saveStatusText = computed(() => {
   if (autosave.status.value === 'offline') return 'Tidak ada koneksi'
   if (autosave.status.value === 'saving') return 'Menyimpan...'
   if (autosave.status.value === 'retrying') return 'Gagal menyimpan, mencoba lagi'
+  if (autosave.status.value === 'failed') return 'Gagal menyimpan'
   return 'Tersimpan'
 })
 

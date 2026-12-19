@@ -54,6 +54,28 @@ describe('exam autosave queue', () => {
     expect(save).toHaveBeenCalledOnce()
   })
 
+  it('keeps a rejected answer unsaved instead of reporting success', async () => {
+    const save = vi.fn().mockRejectedValue(Object.assign(new Error('invalid'), { statusCode: 400 }))
+    const queue = createAutosaveQueue({ save, debounceMs: 0 })
+    queue.enqueue('q1', 'answer')
+    await vi.advanceTimersByTimeAsync(0)
+    await Promise.resolve()
+    expect(queue.status.value).toBe('failed')
+    expect(queue.hasUnsaved.value).toBe(true)
+  })
+
+  it('cancels the offline wait when stopped', async () => {
+    let online = false
+    const save = vi.fn().mockResolvedValue({})
+    const queue = createAutosaveQueue({ save, isOnline: () => online, debounceMs: 0 })
+    queue.enqueue('q1', 'answer')
+    await vi.advanceTimersByTimeAsync(0)
+    queue.stop()
+    await vi.advanceTimersByTimeAsync(1_000)
+    online = true
+    expect(save).not.toHaveBeenCalled()
+  })
+
   it('flushes all debounced saves', async () => {
     const save = vi.fn().mockResolvedValue({})
     const queue = createAutosaveQueue({ save, debounceMs: 100 })
