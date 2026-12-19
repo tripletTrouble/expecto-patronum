@@ -50,12 +50,14 @@ export function createAutosaveQueue(options: {
     if (pending.size === 0 && running.size === 0) {
       hasUnsaved.value = false
       status.value = 'saved'
+    }
+    if (waitForIdle()) {
       for (const resolve of waiters) resolve()
       waiters.clear()
     }
   }
 
-  const waitForIdle = () => pending.size === 0 && running.size === 0
+  const waitForIdle = () => running.size === 0 && [...pending.keys()].every(questionId => failed.has(questionId))
 
   const waitForOnline = () => new Promise<boolean>((resolve) => {
     let timer: ReturnType<typeof setTimeout> | null = null
@@ -141,8 +143,11 @@ export function createAutosaveQueue(options: {
       if (item.timer) clearTimeout(item.timer)
       item.timer = null
     }
-    for (const [questionId, item] of pending) void run(questionId, item)
+    for (const [questionId, item] of pending) {
+      if (!failed.has(questionId)) void run(questionId, item)
+    }
     while (!waitForIdle()) await new Promise<void>(resolve => waiters.add(resolve))
+    return failed.size === 0
   }
 
   function stop() {
