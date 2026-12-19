@@ -1,0 +1,269 @@
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from 'vue'
+import { questionPlayerMap, type ClientExamQuestion, type QuestionAnswer } from '../../../components/exam/question-player'
+
+type ExamInfo = {
+  title: string
+}
+
+type InProgressAttempt = {
+  status: 'IN_PROGRESS'
+  deadlineAt: string
+  serverTime: string
+  questions: {
+    version: number
+    questions: ClientExamQuestion[]
+  }
+  answers: Array<{ questionId: string, response: QuestionAnswer }>
+}
+
+type FinishedAttempt = {
+  status: 'SUBMITTED' | 'EXPIRED'
+  score: number | null
+  maxScore: number | null
+  percentage: number | null
+}
+
+type AttemptState = InProgressAttempt | FinishedAttempt
+
+const route = useRoute()
+const code = computed(() => String(route.params.code ?? ''))
+const requestFetch = useRequestFetch()
+const isQuestionPanelOpen = ref(false)
+const currentIndex = ref(0)
+const answers = reactive<Record<string, QuestionAnswer>>({})
+
+const { data: exam, error: examError, status: examStatus, refresh: refreshExam } = await useAsyncData<ExamInfo>(
+  `exam-take-info-${code.value}`,
+  () => requestFetch<ExamInfo>(`/api/exam/${encodeURIComponent(code.value)}`),
+)
+const { data: attempt, error: attemptError, status: attemptStatus, refresh: refreshAttempt } = await useAsyncData<AttemptState>(
+  `exam-take-attempt-${code.value}`,
+  () => requestFetch<AttemptState>(`/api/exam/${encodeURIComponent(code.value)}/attempt`),
+)
+
+const inProgressAttempt = computed(() => attempt.value?.status === 'IN_PROGRESS' ? attempt.value : null)
+const questions = computed(() => inProgressAttempt.value?.questions.questions ?? [])
+const currentQuestion = computed(() => questions.value[currentIndex.value] ?? null)
+const currentPlayer = computed(() => currentQuestion.value ? questionPlayerMap[currentQuestion.value.type as keyof typeof questionPlayerMap] : null)
+const isLoading = computed(() => examStatus.value === 'pending' || attemptStatus.value === 'pending')
+const hasError = computed(() => Boolean(examError.value || attemptError.value))
+const errorMessage = computed(() => {
+  if (attemptError.value && getErrorStatus(attemptError.value) === 404) return 'Percobaan tidak ditemukan.'
+  return 'Ujian gagal dimuat. Periksa koneksi lalu coba lagi.'
+})
+
+watch(attempt, (value) => {
+  if (!value || value.status !== 'IN_PROGRESS') return
+  for (const savedAnswer of value.answers) answers[savedAnswer.questionId] = savedAnswer.response
+}, { immediate: true })
+
+watch(questions, (value) => {
+  if (currentIndex.value >= value.length) currentIndex.value = Math.max(0, value.length - 1)
+}, { immediate: true })
+
+if (attemptError.value && getErrorStatus(attemptError.value) === 404) {
+  await navigateTo(`/exam/${encodeURIComponent(code.value)}`)
+}
+else if (attempt.value?.status === 'SUBMITTED' || attempt.value?.status === 'EXPIRED') {
+  await navigateTo(`/exam/${encodeURIComponent(code.value)}/result`)
+}
+
+useHead(() => ({ title: exam.value ? `${exam.value.title} - Mengerjakan ujian` : 'Mengerjakan ujian' }))
+
+function getErrorStatus(error: unknown) {
+  if (!error || typeof error !== 'object') return undefined
+  if ('statusCode' in error && typeof error.statusCode === 'number') return error.statusCode
+  if ('status' in error && typeof error.status === 'number') return error.status
+  if ('data' in error && error.data && typeof error.data === 'object' && 'statusCode' in error.data && typeof error.data.statusCode === 'number') return error.data.statusCode
+  return undefined
+}
+
+function hasAnswer(questionId: string) {
+  const answer = answers[questionId]
+  if (Array.isArray(answer)) return answer.length > 0
+  if (answer && typeof answer === 'object') return Object.keys(answer).length > 0
+  return answer !== undefined && answer !== null && answer !== ''
+}
+
+function selectQuestion(index: number) {
+  if (index < 0 || index >= questions.value.length) return
+  currentIndex.value = index
+  isQuestionPanelOpen.value = false
+}
+
+function previousQuestion() {
+  selectQuestion(currentIndex.value - 1)
+}
+
+function nextQuestion() {
+  selectQuestion(currentIndex.value + 1)
+}
+
+async function retry() {
+  await Promise.all([refreshExam(), refreshAttempt()])
+}
+</script>
+
+<template>
+  <main class="min-h-dvh bg-[#0d0b2b] px-4 py-4 text-white sm:px-6 sm:py-6">
+    <div class="mx-auto w-full max-w-6xl">
+      <div
+        v-if="isLoading"
+        class="rounded-2xl border border-white/10 bg-white/5 p-6"
+        role="status"
+        aria-live="polite"
+      >
+        Memuat ujian…
+      </div>
+
+      <UAlert
+        v-else-if="hasError"
+        color="error"
+        variant="soft"
+        :title="errorMessage"
+        description="Coba muat ulang halaman ini untuk melanjutkan."
+        role="alert"
+      >
+        <template #actions>
+          <UButton
+            color="error"
+            variant="outline"
+            @click="retry"
+          >
+            Coba lagi
+          </UButton>
+        </template>
+      </UAlert>
+
+      <template v-else-if="inProgressAttempt && currentQuestion">
+        <header class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div class="min-w-0">
+            <p class="truncate text-lg font-semibold sm:text-xl">
+              {{ exam?.title }}
+            </p>
+            <p class="text-sm text-indigo-100/70">
+              Soal {{ currentIndex + 1 }} dari {{ questions.length }}
+            </p>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-indigo-100/70 sm:text-sm">
+            <span class="rounded-full border border-white/10 px-3 py-1">Timer akan tampil di sini</span>
+            <span class="rounded-full border border-white/10 px-3 py-1">Belum disimpan</span>
+          </div>
+        </header>
+
+        <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_15rem]">
+          <section
+            class="rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-6"
+            aria-label="Pertanyaan ujian"
+          >
+            <component
+              :is="currentPlayer"
+              v-if="currentPlayer"
+              :question="currentQuestion"
+              :answer="answers[currentQuestion.id]"
+              @update:answer="answers[currentQuestion.id] = $event"
+            />
+            <UAlert
+              v-else
+              color="error"
+              variant="soft"
+              title="Jenis soal tidak dikenali"
+              description="Soal ini tidak dapat ditampilkan. Hubungi pengawas ujian."
+              role="alert"
+            />
+
+            <nav
+              class="mt-6 flex items-center justify-between gap-3 border-t border-white/10 pt-4"
+              aria-label="Navigasi soal"
+            >
+              <UButton
+                variant="outline"
+                color="neutral"
+                :disabled="currentIndex === 0"
+                @click="previousQuestion"
+              >
+                Sebelumnya
+              </UButton>
+              <UButton
+                class="md:hidden"
+                variant="soft"
+                @click="isQuestionPanelOpen = true"
+              >
+                Daftar soal
+              </UButton>
+              <UButton
+                :disabled="currentIndex === questions.length - 1"
+                @click="nextQuestion"
+              >
+                Berikutnya
+              </UButton>
+            </nav>
+          </section>
+
+          <aside
+            class="hidden rounded-2xl border border-white/10 bg-white/5 p-4 md:block"
+            aria-label="Daftar soal"
+          >
+            <h2 class="text-sm font-semibold text-indigo-100">
+              Daftar soal
+            </h2>
+            <div class="mt-3 grid grid-cols-4 gap-2">
+              <button
+                v-for="(question, index) in questions"
+                :key="question.id"
+                type="button"
+                class="min-h-10 rounded-lg border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+                :class="index === currentIndex ? 'border-cyan-300 bg-cyan-300/20 text-cyan-50' : hasAnswer(question.id) ? 'border-emerald-300/50 bg-emerald-300/10 text-emerald-100' : 'border-white/15 text-indigo-100/75'"
+                :aria-label="`Buka soal ${index + 1}${hasAnswer(question.id) ? ', sudah dijawab' : ', belum dijawab'}`"
+                :aria-current="index === currentIndex ? 'step' : undefined"
+                @click="selectQuestion(index)"
+              >
+                {{ index + 1 }}
+              </button>
+            </div>
+          </aside>
+        </div>
+
+        <div
+          v-if="isQuestionPanelOpen"
+          class="fixed inset-0 z-20 bg-slate-950/70 md:hidden"
+          @click.self="isQuestionPanelOpen = false"
+        >
+          <aside
+            class="ml-auto h-full w-[min(19rem,88vw)] overflow-y-auto border-l border-white/10 bg-[#111036] p-5"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Daftar soal"
+          >
+            <div class="flex items-center justify-between gap-3">
+              <h2 class="font-semibold">
+                Daftar soal
+              </h2>
+              <UButton
+                icon="i-lucide-x"
+                color="neutral"
+                variant="ghost"
+                aria-label="Tutup daftar soal"
+                @click="isQuestionPanelOpen = false"
+              />
+            </div>
+            <div class="mt-4 grid grid-cols-4 gap-2">
+              <button
+                v-for="(question, index) in questions"
+                :key="question.id"
+                type="button"
+                class="min-h-11 rounded-lg border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+                :class="index === currentIndex ? 'border-cyan-300 bg-cyan-300/20 text-cyan-50' : hasAnswer(question.id) ? 'border-emerald-300/50 bg-emerald-300/10 text-emerald-100' : 'border-white/15 text-indigo-100/75'"
+                :aria-label="`Buka soal ${index + 1}${hasAnswer(question.id) ? ', sudah dijawab' : ', belum dijawab'}`"
+                @click="selectQuestion(index)"
+              >
+                {{ index + 1 }}
+              </button>
+            </div>
+          </aside>
+        </div>
+      </template>
+    </div>
+  </main>
+</template>
