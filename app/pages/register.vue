@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { safeRedirect } from '../utils/safe-redirect'
+
 const form = reactive({
   name: '',
   email: '',
@@ -12,6 +14,7 @@ const showPassword = ref(false)
 const showPasswordConfirmation = ref(false)
 
 const appConfig = useAppConfig()
+const route = useRoute()
 
 definePageMeta({ middleware: 'guest' })
 
@@ -102,7 +105,8 @@ async function submitRegistration() {
       },
     })
 
-    await navigateTo('/')
+    const redirect = typeof route.query.redirect === 'string' ? safeRedirect(route.query.redirect) : undefined
+    await navigateTo(redirect ?? '/')
   }
   catch (error: unknown) {
     if (error && typeof error === 'object' && 'data' in error) {
