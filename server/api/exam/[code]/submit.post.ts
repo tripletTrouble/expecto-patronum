@@ -29,7 +29,7 @@ export default defineEventHandler(async (event) => {
   catch {
     throw createError({ statusCode: 400, statusMessage: 'Bad Request', message: 'Data pengiriman tidak valid' })
   }
-  if (!bodySchema.safeParse(body ?? {}).success) {
+  if (!bodySchema.safeParse(body === undefined ? {} : body).success) {
     throw createError({ statusCode: 400, statusMessage: 'Bad Request', message: 'Data pengiriman tidak valid' })
   }
 

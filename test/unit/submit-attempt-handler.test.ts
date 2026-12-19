@@ -52,6 +52,13 @@ describe('submit attempt endpoint', () => {
     expect(finalizeAttempt).not.toHaveBeenCalled()
   })
 
+  it('rejects an explicit null body', async () => {
+    readBody.mockResolvedValue(null)
+    const handler = (await import('../../server/api/exam/[code]/submit.post')).default
+    await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400 })
+    expect(finalizeAttempt).not.toHaveBeenCalled()
+  })
+
   it('does not expose answer data in the response', async () => {
     const handler = (await import('../../server/api/exam/[code]/submit.post')).default
     const response = await handler({} as never)

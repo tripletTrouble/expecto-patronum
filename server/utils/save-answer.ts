@@ -99,40 +99,50 @@ export async function saveAnswer(input: SaveAnswerInput): Promise<SaveAnswerResu
   const exam = await prisma.exam.findFirst({ where: { code, status: 'PUBLISHED' }, select: { id: true } })
   if (!exam) throw new SaveAnswerError('NOT_FOUND', 'Ujian atau percobaan tidak ditemukan')
 
-  const attemptSelect = { id: true, status: true, deadlineAt: true, snapshot: true } as const
-  const attempt = input.studentId
-    ? await prisma.attempt.findUnique({ where: { examId_userId: { examId: exam.id, userId: input.studentId } }, select: attemptSelect })
-    : input.cookieToken
-      ? await prisma.attempt.findFirst({ where: { examId: exam.id, tokenHash: hashToken(input.cookieToken) }, select: attemptSelect })
-      : null
-
-  if (!attempt) throw new SaveAnswerError('NOT_FOUND', 'Ujian atau percobaan tidak ditemukan')
-  if (attempt.status !== 'IN_PROGRESS') throw new SaveAnswerError('CONFLICT', 'Ujian ini sudah selesai')
-
   const now = input.now ?? new Date()
-  if (now.getTime() > attempt.deadlineAt.getTime() + ANSWER_SAVE_GRACE_MS) {
-    await finalizeAttempt({ code, reason: 'expired', studentId: input.studentId, cookieToken: input.cookieToken, now })
-    throw new SaveAnswerError('CONFLICT', 'Waktu ujian telah berakhir')
-  }
+  const attemptSelect = { id: true, status: true, deadlineAt: true, snapshot: true } as const
 
-  const snapshot = attempt.snapshot as unknown as ExamSnapshot
-  const question = snapshot.questions.find(item => item.id === input.questionId)
-  if (!question) throw new SaveAnswerError('NOT_FOUND', 'Soal tidak ditemukan dalam percobaan ini')
-  if (!validateResponse(question, input.response)) throw new SaveAnswerError('INVALID_RESPONSE', 'Jawaban tidak valid')
+  try {
+    return await prisma.$transaction(async (transaction) => {
+      const attempt = input.studentId
+        ? await transaction.attempt.findUnique({ where: { examId_userId: { examId: exam.id, userId: input.studentId } }, select: attemptSelect })
+        : input.cookieToken
+          ? await transaction.attempt.findFirst({ where: { examId: exam.id, tokenHash: hashToken(input.cookieToken) }, select: attemptSelect })
+          : null
 
-  const savedAt = now
-  if (isEmptyResponse(question, input.response)) {
-    await prisma.answer.deleteMany({ where: { attemptId: attempt.id, questionId: question.id } })
-  }
-  else {
-    const answer = await prisma.answer.upsert({
-      where: { attemptId_questionId: { attemptId: attempt.id, questionId: question.id } },
-      create: { attemptId: attempt.id, questionId: question.id, response: input.response as Prisma.InputJsonValue },
-      update: { response: input.response as Prisma.InputJsonValue },
-      select: { updatedAt: true },
+      if (!attempt) throw new SaveAnswerError('NOT_FOUND', 'Ujian atau percobaan tidak ditemukan')
+      if (attempt.status !== 'IN_PROGRESS') throw new SaveAnswerError('CONFLICT', 'Ujian ini sudah selesai')
+      if (now.getTime() > attempt.deadlineAt.getTime() + ANSWER_SAVE_GRACE_MS) throw new SaveAnswerError('CONFLICT', 'Waktu ujian telah berakhir')
+
+      // Claim the attempt row immediately before writing. PostgreSQL holds this
+      // row lock until commit, so finalization cannot pass this check and then
+      // leave an answer write behind.
+      const claimed = await transaction.attempt.updateMany({ where: { id: attempt.id, status: 'IN_PROGRESS' }, data: { status: 'IN_PROGRESS' } })
+      if (claimed.count === 0) throw new SaveAnswerError('CONFLICT', 'Ujian ini sudah selesai')
+
+      const snapshot = attempt.snapshot as unknown as ExamSnapshot
+      const question = snapshot.questions.find(item => item.id === input.questionId)
+      if (!question) throw new SaveAnswerError('NOT_FOUND', 'Soal tidak ditemukan dalam percobaan ini')
+      if (!validateResponse(question, input.response)) throw new SaveAnswerError('INVALID_RESPONSE', 'Jawaban tidak valid')
+
+      if (isEmptyResponse(question, input.response)) {
+        await transaction.answer.deleteMany({ where: { attemptId: attempt.id, questionId: question.id } })
+        return { savedAt: now, serverTime: now }
+      }
+
+      const answer = await transaction.answer.upsert({
+        where: { attemptId_questionId: { attemptId: attempt.id, questionId: question.id } },
+        create: { attemptId: attempt.id, questionId: question.id, response: input.response as Prisma.InputJsonValue },
+        update: { response: input.response as Prisma.InputJsonValue },
+        select: { updatedAt: true },
+      })
+      return { savedAt: answer.updatedAt, serverTime: now }
     })
-    return { savedAt: answer.updatedAt, serverTime: now }
   }
-
-  return { savedAt, serverTime: now }
+  catch (error: unknown) {
+    if (error instanceof SaveAnswerError && error.code === 'CONFLICT' && error.message === 'Waktu ujian telah berakhir') {
+      await finalizeAttempt({ code, reason: 'expired', studentId: input.studentId, cookieToken: input.cookieToken, now })
+    }
+    throw error
+  }
 }
