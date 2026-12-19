@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { questionPlayerMap, type ClientExamQuestion, type QuestionAnswer } from '../../../components/exam/question-player'
+import { useExamAutosave } from '../../../composables/useExamAutosave'
 
 type ExamInfo = {
   title: string
@@ -32,6 +33,7 @@ const requestFetch = useRequestFetch()
 const isQuestionPanelOpen = ref(false)
 const currentIndex = ref(0)
 const answers = reactive<Record<string, QuestionAnswer>>({})
+const serverTime = ref<string | null>(null)
 
 const { data: exam, error: examError, status: examStatus, refresh: refreshExam } = await useAsyncData<ExamInfo>(
   `exam-take-info-${code.value}`,
@@ -51,6 +53,17 @@ const hasError = computed(() => Boolean(examError.value || attemptError.value))
 const errorMessage = computed(() => {
   if (attemptError.value && getErrorStatus(attemptError.value) === 404) return 'Percobaan tidak ditemukan.'
   return 'Ujian gagal dimuat. Periksa koneksi lalu coba lagi.'
+})
+const autosave = useExamAutosave({
+  code: code.value,
+  onServerTime: (value) => { serverTime.value = value },
+  onFinished: async () => { await navigateTo(`/exam/${encodeURIComponent(code.value)}/result`) },
+})
+const saveStatusText = computed(() => {
+  if (autosave.status.value === 'offline') return 'Tidak ada koneksi'
+  if (autosave.status.value === 'saving') return 'Menyimpan...'
+  if (autosave.status.value === 'retrying') return 'Gagal menyimpan, mencoba lagi'
+  return 'Tersimpan'
 })
 
 watch(attempt, (value) => {
@@ -100,13 +113,21 @@ function nextQuestion() {
   selectQuestion(currentIndex.value + 1)
 }
 
+function updateAnswer(questionId: string, answer: QuestionAnswer) {
+  answers[questionId] = answer
+  autosave.enqueue(questionId, answer)
+}
+
 async function retry() {
   await Promise.all([refreshExam(), refreshAttempt()])
 }
 </script>
 
 <template>
-  <main class="min-h-dvh bg-[#0d0b2b] px-4 py-4 text-white sm:px-6 sm:py-6">
+  <main
+    class="min-h-dvh bg-[#0d0b2b] px-4 py-4 text-white sm:px-6 sm:py-6"
+    :data-server-time="serverTime ?? undefined"
+  >
     <div class="mx-auto w-full max-w-6xl">
       <div
         v-if="isLoading"
@@ -148,7 +169,11 @@ async function retry() {
           </div>
           <div class="flex items-center gap-2 text-xs text-indigo-100/70 sm:text-sm">
             <span class="rounded-full border border-white/10 px-3 py-1">Timer akan tampil di sini</span>
-            <span class="rounded-full border border-white/10 px-3 py-1">Belum disimpan</span>
+            <span
+              class="rounded-full border border-white/10 px-3 py-1"
+              role="status"
+              aria-live="polite"
+            >{{ saveStatusText }}</span>
           </div>
         </header>
 
@@ -162,7 +187,7 @@ async function retry() {
               v-if="currentPlayer"
               :question="currentQuestion"
               :answer="answers[currentQuestion.id]"
-              @update:answer="answers[currentQuestion.id] = $event"
+              @update:answer="updateAnswer(currentQuestion.id, $event)"
             />
             <UAlert
               v-else
