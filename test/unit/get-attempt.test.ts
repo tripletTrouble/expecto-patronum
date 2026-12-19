@@ -89,18 +89,18 @@ describe('getAttempt', () => {
   })
 
   it('returns only score data for finished attempts', async () => {
-    findUniqueAttempt.mockResolvedValue({ status: 'SUBMITTED', score: 8, maxScore: 10 })
+    findUniqueAttempt.mockResolvedValue({ status: 'SUBMITTED', score: 8, maxScore: 10, guestName: 'Rani', user: null })
 
     await expect(getAttempt({ code: 'abcd2345', studentId: 'student-1', now })).resolves.toEqual({
-      status: 'SUBMITTED', score: 8, maxScore: 10, percentage: 80,
+      status: 'SUBMITTED', participantName: 'Rani', score: 8, maxScore: 10, percentage: 80,
     })
   })
 
   it('returns null percentage when a finished attempt has no score maximum', async () => {
-    findUniqueAttempt.mockResolvedValue({ status: 'EXPIRED', score: null, maxScore: null })
+    findUniqueAttempt.mockResolvedValue({ status: 'EXPIRED', score: null, maxScore: null, guestName: null, user: { name: 'Sinta' } })
 
     await expect(getAttempt({ code: 'abcd2345', studentId: 'student-1', now })).resolves.toEqual({
-      status: 'EXPIRED', score: null, maxScore: null, percentage: null,
+      status: 'EXPIRED', participantName: 'Sinta', score: null, maxScore: null, percentage: null,
     })
   })
 })

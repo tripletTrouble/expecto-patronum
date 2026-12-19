@@ -36,6 +36,9 @@ const currentIndex = ref(0)
 const answers = reactive<Record<string, QuestionAnswer>>({})
 const serverTime = ref<string | null>(null)
 const timeExpired = ref(false)
+const isSubmitModalOpen = ref(false)
+const isSubmitting = ref(false)
+const submitError = ref('')
 let expirySubmitPromise: Promise<void> | null = null
 
 const { data: exam, error: examError, status: examStatus, refresh: refreshExam } = await useAsyncData<ExamInfo>(
@@ -51,6 +54,8 @@ const inProgressAttempt = computed(() => attempt.value?.status === 'IN_PROGRESS'
 const questions = computed(() => inProgressAttempt.value?.questions.questions ?? [])
 const currentQuestion = computed(() => questions.value[currentIndex.value] ?? null)
 const currentPlayer = computed(() => currentQuestion.value ? questionPlayerMap[currentQuestion.value.type as keyof typeof questionPlayerMap] : null)
+const answeredCount = computed(() => questions.value.filter(question => hasAnswer(question.id)).length)
+const unansweredCount = computed(() => Math.max(0, questions.value.length - answeredCount.value))
 const isLoading = computed(() => examStatus.value === 'pending' || attemptStatus.value === 'pending')
 const hasError = computed(() => Boolean(examError.value || attemptError.value))
 const errorMessage = computed(() => {
@@ -132,6 +137,34 @@ function updateAnswer(questionId: string, answer: QuestionAnswer) {
   autosave.enqueue(questionId, answer)
 }
 
+function openSubmitModal() {
+  submitError.value = ''
+  isSubmitModalOpen.value = true
+}
+
+async function submitExam() {
+  if (isSubmitting.value || timeExpired.value) return
+
+  isSubmitting.value = true
+  submitError.value = ''
+  try {
+    const savesFlushed = await autosave.flush(5_000)
+    if (!savesFlushed) {
+      submitError.value = 'Jawaban belum tersimpan. Periksa koneksi lalu coba lagi.'
+      return
+    }
+
+    await $fetch(`/api/exam/${encodeURIComponent(code.value)}/submit`, { method: 'POST', body: {} })
+    await navigateTo(`/exam/${encodeURIComponent(code.value)}/result`)
+  }
+  catch {
+    submitError.value = 'Ujian gagal dikirim. Periksa koneksi lalu coba lagi.'
+  }
+  finally {
+    isSubmitting.value = false
+  }
+}
+
 const submitRetryDelaysMs = [1_000, 2_000, 4_000] as const
 
 async function submitWhenExpired() {
@@ -206,7 +239,7 @@ async function retry() {
               Soal {{ currentIndex + 1 }} dari {{ questions.length }}
             </p>
           </div>
-          <div class="flex items-center gap-2 text-xs text-indigo-100/70 sm:text-sm">
+          <div class="flex flex-wrap items-center justify-end gap-2 text-xs text-indigo-100/70 sm:text-sm">
             <span
               class="rounded-full border border-cyan-200/30 bg-cyan-200/10 px-3 py-1 font-semibold tabular-nums text-cyan-50"
               aria-label="Sisa waktu"
@@ -216,6 +249,13 @@ async function retry() {
               role="status"
               aria-live="polite"
             >{{ saveStatusText }}</span>
+            <UButton
+              size="sm"
+              :disabled="timeExpired || isSubmitting"
+              @click="openSubmitModal"
+            >
+              Kirim jawaban
+            </UButton>
           </div>
         </header>
 
@@ -362,6 +402,62 @@ async function retry() {
           </aside>
         </div>
       </template>
+
+      <UModal
+        v-model:open="isSubmitModalOpen"
+        title="Kirim jawaban"
+        :close="!isSubmitting"
+      >
+        <template #body>
+          <div class="space-y-4 text-sm leading-6 text-indigo-100/80">
+            <p>
+              Periksa kembali jawaban kamu sebelum mengirim. Setelah dikirim, jawaban tidak dapat diubah.
+            </p>
+            <dl class="grid grid-cols-2 gap-3">
+              <div class="rounded-xl bg-emerald-300/10 p-3">
+                <dt class="text-indigo-100/60">
+                  Sudah dijawab
+                </dt>
+                <dd class="mt-1 text-lg font-semibold text-emerald-100">
+                  {{ answeredCount }} soal
+                </dd>
+              </div>
+              <div class="rounded-xl bg-amber-300/10 p-3">
+                <dt class="text-indigo-100/60">
+                  Belum dijawab
+                </dt>
+                <dd class="mt-1 text-lg font-semibold text-amber-100">
+                  {{ unansweredCount }} soal
+                </dd>
+              </div>
+            </dl>
+            <UAlert
+              v-if="submitError"
+              color="error"
+              variant="soft"
+              :description="submitError"
+              role="alert"
+            />
+          </div>
+        </template>
+        <template #footer>
+          <UButton
+            color="neutral"
+            variant="outline"
+            :disabled="isSubmitting"
+            @click="isSubmitModalOpen = false"
+          >
+            Periksa lagi
+          </UButton>
+          <UButton
+            :loading="isSubmitting"
+            :disabled="isSubmitting"
+            @click="submitExam"
+          >
+            Kirim sekarang
+          </UButton>
+        </template>
+      </UModal>
     </div>
   </main>
 </template>

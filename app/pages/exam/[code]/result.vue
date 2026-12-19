@@ -1,0 +1,120 @@
+<script setup lang="ts">
+type ExamInfo = {
+  title: string
+}
+
+type AttemptState
+  = | { status: 'IN_PROGRESS', deadlineAt: string, serverTime: string }
+    | { status: 'SUBMITTED' | 'EXPIRED', participantName: string, score: number | null, maxScore: number | null, percentage: number | null }
+
+const route = useRoute()
+const code = computed(() => String(route.params.code ?? ''))
+const requestFetch = useRequestFetch()
+
+const { data: exam, error: examError, status: examStatus } = await useAsyncData<ExamInfo>(
+  `exam-result-info-${code.value}`,
+  () => requestFetch<ExamInfo>(`/api/exam/${encodeURIComponent(code.value)}`),
+)
+const { data: attempt, error: attemptError, status: attemptStatus } = await useAsyncData<AttemptState>(
+  `exam-result-attempt-${code.value}`,
+  () => requestFetch<AttemptState>(`/api/exam/${encodeURIComponent(code.value)}/attempt`),
+)
+
+const isLoading = computed(() => examStatus.value === 'pending' || attemptStatus.value === 'pending')
+const hasError = computed(() => Boolean(examError.value || attemptError.value))
+const errorMessage = computed(() => {
+  if (getErrorStatus(attemptError.value) === 404) return 'Hasil ujian tidak ditemukan.'
+  return 'Hasil ujian gagal dimuat. Periksa koneksi lalu coba lagi.'
+})
+const finishedAttempt = computed(() => attempt.value?.status === 'SUBMITTED' || attempt.value?.status === 'EXPIRED' ? attempt.value : null)
+const percentageText = computed(() => {
+  const percentage = finishedAttempt.value?.percentage
+  if (percentage === null || percentage === undefined) return '0%'
+  return `${Math.round(percentage * 100) / 100}%`
+})
+
+if (attemptError.value && getErrorStatus(attemptError.value) === 404) {
+  await navigateTo(`/exam/${encodeURIComponent(code.value)}`)
+}
+else if (attempt.value?.status === 'IN_PROGRESS') {
+  await navigateTo(`/exam/${encodeURIComponent(code.value)}/take`)
+}
+
+useHead(() => ({ title: exam.value ? `${exam.value.title} - Hasil ujian` : 'Hasil ujian' }))
+
+function getErrorStatus(error: unknown) {
+  if (!error || typeof error !== 'object') return undefined
+  if ('statusCode' in error && typeof error.statusCode === 'number') return error.statusCode
+  if ('status' in error && typeof error.status === 'number') return error.status
+  if ('data' in error && error.data && typeof error.data === 'object' && 'statusCode' in error.data && typeof error.data.statusCode === 'number') return error.data.statusCode
+  return undefined
+}
+</script>
+
+<template>
+  <main class="min-h-dvh bg-[#0d0b2b] px-4 py-6 text-white sm:px-6 sm:py-10">
+    <div class="mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-2xl items-center">
+      <UCard
+        v-if="isLoading"
+        class="w-full border-white/10 bg-white/8 ring-1 ring-white/10"
+        role="status"
+        aria-live="polite"
+      >
+        Memuat hasil ujian…
+      </UCard>
+
+      <UCard
+        v-else-if="hasError || !finishedAttempt"
+        class="w-full border-white/10 bg-white/8 ring-1 ring-white/10"
+        role="alert"
+      >
+        <UAlert
+          color="error"
+          variant="soft"
+          :title="errorMessage"
+          description="Coba muat ulang halaman ini untuk melihat hasil ujian."
+        />
+      </UCard>
+
+      <UCard
+        v-else
+        class="w-full border-white/10 bg-white/8 ring-1 ring-white/10"
+        :ui="{ body: 'p-6 sm:p-10' }"
+      >
+        <p class="text-sm font-semibold uppercase tracking-[.14em] text-cyan-300">
+          Hasil ujian
+        </p>
+        <h1 class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
+          {{ exam?.title }}
+        </h1>
+        <p class="mt-4 text-lg text-indigo-100/80">
+          {{ finishedAttempt.participantName }}
+        </p>
+
+        <div class="mt-8 rounded-2xl border border-cyan-200/20 bg-cyan-300/10 p-6 text-center">
+          <p class="text-4xl font-semibold tabular-nums text-white sm:text-5xl">
+            Skor: {{ finishedAttempt.score ?? 0 }} dari {{ finishedAttempt.maxScore ?? 0 }}
+          </p>
+          <p class="mt-3 text-xl font-semibold text-cyan-200">
+            {{ percentageText }}
+          </p>
+        </div>
+
+        <UAlert
+          v-if="finishedAttempt.status === 'EXPIRED'"
+          class="mt-6"
+          color="warning"
+          variant="soft"
+          title="Waktu habis"
+          description="Waktu ujian habis. Jawaban yang tersimpan telah dinilai secara otomatis."
+        />
+        <p
+          v-else
+          class="mt-6 text-center text-sm text-indigo-100/70"
+        >
+          Jawaban kamu telah dikirim dan dinilai.
+        </p>
+      </UCard>
+    </div>
+  </main>
+</template>
