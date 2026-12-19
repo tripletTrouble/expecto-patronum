@@ -35,22 +35,25 @@ export function formatExamTime(remainingMs: number) {
 
 export function createExamTimer(options: {
   now?: () => number
+  monotonicNow?: () => number
   onExpire?: () => void
   tickMs?: number
 }) {
-  const now = options.now ?? (() => Date.now())
+  const monotonicNow = options.monotonicNow ?? options.now ?? (() => globalThis.performance?.now() ?? Date.now())
   const remainingMs = ref(0)
   const warning = ref<ExamTimerWarning>('none')
   const expired = ref(false)
   let deadlineMs: number | null = null
   let lastRemainingMs: number | null = null
-  let serverOffsetMs = 0
+  let serverAnchorMs: number | null = null
+  let monotonicAnchorMs: number | null = null
   let latestServerTimeMs: number | null = null
   let interval: ReturnType<typeof setInterval> | null = null
 
   function tick() {
-    if (deadlineMs === null) return
-    const calculatedRemainingMs = Math.max(0, deadlineMs - (now() + serverOffsetMs))
+    if (deadlineMs === null || serverAnchorMs === null || monotonicAnchorMs === null) return
+    const serverNowMs = serverAnchorMs + (monotonicNow() - monotonicAnchorMs)
+    const calculatedRemainingMs = Math.max(0, deadlineMs - serverNowMs)
     lastRemainingMs = lastRemainingMs === null
       ? calculatedRemainingMs
       : Math.min(lastRemainingMs, calculatedRemainingMs)
@@ -70,7 +73,8 @@ export function createExamTimer(options: {
     }
     if (serverTimeMs !== null && (latestServerTimeMs === null || serverTimeMs >= latestServerTimeMs)) {
       latestServerTimeMs = serverTimeMs
-      serverOffsetMs = serverTimeMs - now()
+      serverAnchorMs = serverTimeMs
+      monotonicAnchorMs = monotonicNow()
       // A fresh server response is the authority for correcting a device clock
       // jump. The clamp still applies between responses.
       lastRemainingMs = null
