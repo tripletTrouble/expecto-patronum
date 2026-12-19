@@ -4,11 +4,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getAttempt } from '../../server/utils/get-attempt'
 
-const { findFirstExam, findUniqueAttempt, findFirstAttempt } = vi.hoisted(() => ({
+const { findFirstExam, findUniqueAttempt, findFirstAttempt, finalizeExpired } = vi.hoisted(() => ({
   findFirstExam: vi.fn(),
   findUniqueAttempt: vi.fn(),
   findFirstAttempt: vi.fn(),
+  finalizeExpired: vi.fn(),
 }))
+
+vi.mock('../../server/utils/finalize-attempt', () => ({ finalizeAttempt: finalizeExpired, FINALIZE_GRACE_MS: 5_000 }))
 
 vi.mock('../../server/utils/prisma', () => ({
   prisma: {
@@ -37,6 +40,7 @@ beforeEach(() => {
   findFirstExam.mockResolvedValue({ id: 'exam-1' })
   findUniqueAttempt.mockResolvedValue(null)
   findFirstAttempt.mockResolvedValue(null)
+  finalizeExpired.mockResolvedValue({ status: 'EXPIRED', score: 0, maxScore: 1, percentage: 0 })
 })
 
 describe('getAttempt', () => {

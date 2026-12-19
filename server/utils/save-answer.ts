@@ -6,8 +6,9 @@ import { z } from 'zod'
 import { normalizeExamCode } from './exam-code'
 import type { ExamSnapshot, ExamSnapshotQuestion } from './exam-snapshot'
 import { prisma } from './prisma'
+import { finalizeAttempt, FINALIZE_GRACE_MS } from './finalize-attempt'
 
-export const ANSWER_SAVE_GRACE_MS = 5_000
+export const ANSWER_SAVE_GRACE_MS = FINALIZE_GRACE_MS
 export const ANSWER_SAVE_MAX_BODY_BYTES = 16 * 1024
 
 export const saveAnswerBodySchema = z.object({ response: z.unknown() }).strict()
@@ -110,6 +111,7 @@ export async function saveAnswer(input: SaveAnswerInput): Promise<SaveAnswerResu
 
   const now = input.now ?? new Date()
   if (now.getTime() > attempt.deadlineAt.getTime() + ANSWER_SAVE_GRACE_MS) {
+    await finalizeAttempt({ code, reason: 'expired', studentId: input.studentId, cookieToken: input.cookieToken, now })
     throw new SaveAnswerError('CONFLICT', 'Waktu ujian telah berakhir')
   }
 
