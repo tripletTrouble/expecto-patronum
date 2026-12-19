@@ -27,7 +27,9 @@ export default defineEventHandler(async (event) => {
   const user = sessionUserId
     ? await prisma.user.findUnique({ where: { id: sessionUserId }, select: { id: true, role: true, status: true } })
     : null
-  const studentId = user?.role === 'STUDENT' && user.status === 'APPROVED' ? user.id : undefined
+  // Any authenticated student must resolve only their account attempt. This
+  // prevents pending or rejected students from falling back to a guest token.
+  const studentId = user?.role === 'STUDENT' ? user.id : undefined
 
   try {
     return await getAttempt({

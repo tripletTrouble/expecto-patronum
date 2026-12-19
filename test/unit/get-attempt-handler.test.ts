@@ -58,6 +58,17 @@ describe('get attempt endpoint', () => {
     expect(getAttempt).toHaveBeenCalledWith({ code: 'ABCD2345', studentId: undefined, cookieToken: 'guest-cookie' })
   })
 
+  it('does not fall back to a guest cookie for a pending student', async () => {
+    getUserSession.mockResolvedValue({ user: { id: 'student-1' } })
+    findUser.mockResolvedValue({ id: 'student-1', role: 'STUDENT', status: 'PENDING' })
+    getCookie.mockReturnValue('guest-cookie')
+    const handler = (await import('../../server/api/exam/[code]/attempt.get')).default
+
+    await handler({} as never)
+
+    expect(getAttempt).toHaveBeenCalledWith({ code: 'ABCD2345', studentId: 'student-1', cookieToken: 'guest-cookie' })
+  })
+
   it('maps no attempt to 404', async () => {
     const { GetAttemptError } = await import('../../server/utils/get-attempt')
     getAttempt.mockRejectedValue(new GetAttemptError('NOT_FOUND', 'missing'))
