@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { guestAttemptBodySchema, type GuestAttemptBody } from '../../../shared/exam-attempt'
+import { guestAttemptBodySchema, type GuestAttemptBody } from '#shared/exam-attempt'
 import { safeRedirect } from '../../utils/safe-redirect'
 
 type PublicExamInfo = {
