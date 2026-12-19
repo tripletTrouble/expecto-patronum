@@ -46,6 +46,14 @@ const attemptSelect = {
   answers: { select: { questionId: true, response: true } },
 } as const
 
+const attemptLookupSelect = {
+  id: true,
+  status: true,
+  deadlineAt: true,
+  score: true,
+  maxScore: true,
+} as const
+
 function hashToken(token: string) {
   return createHash('sha256').update(token).digest('hex')
 }
@@ -78,9 +86,9 @@ export async function finalizeAttempt(input: FinalizeAttemptInput): Promise<Fina
   const now = input.now ?? new Date()
   return prisma.$transaction(async (transaction) => {
     const attempt = input.studentId
-      ? await transaction.attempt.findUnique({ where: { examId_userId: { examId: exam.id, userId: input.studentId } }, select: attemptSelect })
+      ? await transaction.attempt.findUnique({ where: { examId_userId: { examId: exam.id, userId: input.studentId } }, select: attemptLookupSelect })
       : input.cookieToken
-        ? await transaction.attempt.findFirst({ where: { examId: exam.id, tokenHash: hashToken(input.cookieToken) }, select: attemptSelect })
+        ? await transaction.attempt.findFirst({ where: { examId: exam.id, tokenHash: hashToken(input.cookieToken) }, select: attemptLookupSelect })
         : null
 
     if (!attempt) throw new FinalizeAttemptError('NOT_FOUND', 'Ujian atau percobaan tidak ditemukan')
@@ -92,10 +100,29 @@ export async function finalizeAttempt(input: FinalizeAttemptInput): Promise<Fina
       throw new FinalizeAttemptError('TOO_EARLY', 'Waktu ujian belum berakhir')
     }
 
-    const gradeResult = grade(attempt)
+    const claimed = await transaction.attempt.updateMany({
+      where: { id: attempt.id, status: 'IN_PROGRESS' },
+      data: { status: 'IN_PROGRESS' },
+    })
+
+    if (claimed.count === 0) {
+      const finished = await transaction.attempt.findUnique({ select: attemptLookupSelect, where: { id: attempt.id } })
+      if (!finished || finished.status === 'IN_PROGRESS') throw new FinalizeAttemptError('NOT_FOUND', 'Ujian atau percobaan tidak ditemukan')
+      return result(finished.status, finished.score, finished.maxScore)
+    }
+
+    // Read the snapshot and answers only after the row lock is held. This
+    // serializes grading with answer saves that claim the same attempt row.
+    const lockedAttempt = await transaction.attempt.findUnique({ where: { id: attempt.id }, select: attemptSelect })
+    if (!lockedAttempt) throw new FinalizeAttemptError('NOT_FOUND', 'Ujian atau percobaan tidak ditemukan')
+    if (lockedAttempt.status === 'SUBMITTED' || lockedAttempt.status === 'EXPIRED') {
+      return result(lockedAttempt.status, lockedAttempt.score, lockedAttempt.maxScore)
+    }
+
+    const gradeResult = grade(lockedAttempt)
     const isLate = now.getTime() > attempt.deadlineAt.getTime() + FINALIZE_GRACE_MS
     const finalStatus = input.reason === 'expired' || isLate ? 'EXPIRED' : 'SUBMITTED'
-    const claimed = await transaction.attempt.updateMany({
+    const finalized = await transaction.attempt.updateMany({
       where: { id: attempt.id, status: 'IN_PROGRESS' },
       data: {
         status: finalStatus,
@@ -105,11 +132,7 @@ export async function finalizeAttempt(input: FinalizeAttemptInput): Promise<Fina
       },
     })
 
-    if (claimed.count === 0) {
-      const finished = await transaction.attempt.findUnique({ select: { status: true, score: true, maxScore: true }, where: { id: attempt.id } })
-      if (!finished || finished.status === 'IN_PROGRESS') throw new FinalizeAttemptError('NOT_FOUND', 'Ujian atau percobaan tidak ditemukan')
-      return result(finished.status, finished.score, finished.maxScore)
-    }
+    if (finalized.count === 0) throw new FinalizeAttemptError('NOT_FOUND', 'Ujian atau percobaan tidak ditemukan')
 
     for (const question of gradeResult.questions) {
       await transaction.answer.updateMany({

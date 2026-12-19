@@ -93,9 +93,30 @@ describe('finalizeAttempt', () => {
     ])
 
     expect(results.map(result => result.status)).toEqual(['SUBMITTED', 'SUBMITTED'])
-    expect(firstUpdate).toHaveBeenCalledTimes(1)
+    expect(firstUpdate).toHaveBeenCalledTimes(2)
     expect(secondUpdate).toHaveBeenCalledTimes(1)
     expect(secondUpdate).toHaveBeenCalledTimes(1)
+  })
+
+  it('acquires the row lock before reading answers for grading', async () => {
+    const operations: string[] = []
+    findUniqueAttempt
+      .mockImplementationOnce(async () => {
+        operations.push('lookup')
+        return { id: 'attempt-1', status: 'IN_PROGRESS', deadlineAt, score: null, maxScore: null }
+      })
+      .mockImplementationOnce(async () => {
+        operations.push('read-after-lock')
+        return inProgressAttempt()
+      })
+    updateAttempt.mockImplementation(async () => {
+      operations.push('lock')
+      return { count: 1 }
+    })
+
+    await finalizeAttempt({ code: 'abcd2345', reason: 'submitted', studentId: 'student-1', now })
+
+    expect(operations).toEqual(['lookup', 'lock', 'read-after-lock', 'lock'])
   })
 
   it('uses the guest token lookup and rejects an early expiry', async () => {
