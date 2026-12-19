@@ -3,6 +3,13 @@ export type MatchingPair = {
   rightId: string
 }
 
+export type MatchingBox = {
+  left: number
+  right: number
+  top: number
+  height: number
+}
+
 function orderPairs(pairs: readonly MatchingPair[], leftIds: readonly string[]) {
   const order = new Map(leftIds.map((id, index) => [id, index]))
   return [...pairs].sort((a, b) => (order.get(a.leftId) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.leftId) ?? Number.MAX_SAFE_INTEGER))
@@ -41,4 +48,23 @@ export function connectMatchingPair(pairs: readonly MatchingPair[], leftId: stri
 
 export function removeMatchingPair(pairs: readonly MatchingPair[], itemId: string, leftIds: readonly string[], rightIds: readonly string[]) {
   return normalizeMatchingPairs(pairs, leftIds, rightIds).filter(pair => pair.leftId !== itemId && pair.rightId !== itemId)
+}
+
+export function calculateMatchingLines(
+  pairs: readonly MatchingPair[],
+  board: MatchingBox,
+  getLeft: (id: string) => MatchingBox | undefined,
+  getRight: (id: string) => MatchingBox | undefined,
+) {
+  return pairs.flatMap((pair) => {
+    const left = getLeft(pair.leftId)
+    const right = getRight(pair.rightId)
+    if (!left || !right) return []
+    return [{
+      x1: left.right - board.left,
+      y1: left.top + left.height / 2 - board.top,
+      x2: right.left - board.left,
+      y2: right.top + right.height / 2 - board.top,
+    }]
+  })
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { createPlayerContentRenderer } from './player-content'
-import { normalizeMultipleAnswer } from './player-answers'
+import { normalizeMultipleAnswer, toggleMultipleAnswer } from './player-answers'
 import type { ClientExamQuestion, QuestionAnswer } from './question-player'
 
 const props = defineProps<{
@@ -29,10 +29,8 @@ watch(() => [props.answer, optionIds.value] as const, () => {
 
 function toggleOption(id: string) {
   if (!optionIds.value.includes(id)) return
-  selectedIds.value = selectedIds.value.includes(id)
-    ? selectedIds.value.filter(selectedId => selectedId !== id)
-    : [...selectedIds.value, id]
-  emit('update:answer', [...selectedIds.value])
+  selectedIds.value = toggleMultipleAnswer(selectedIds.value, id, optionIds.value)
+  emit('update:answer', selectedIds.value)
 }
 </script>
 

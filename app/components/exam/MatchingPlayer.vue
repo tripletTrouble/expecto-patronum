@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { createPlayerContentRenderer } from './player-content'
-import { connectMatchingPair, normalizeMatchingPairs, removeMatchingPair, type MatchingPair } from './matching-pairs'
+import { calculateMatchingLines, connectMatchingPair, normalizeMatchingPairs, removeMatchingPair, type MatchingPair } from './matching-pairs'
 import type { ClientExamQuestion, QuestionAnswer } from './question-player'
 
 const props = defineProps<{
@@ -100,17 +100,12 @@ async function redrawLines() {
     return
   }
   const boardRect = board.value.getBoundingClientRect()
-  lines.value = pairs.value.flatMap((pair) => {
-    const left = leftElements.get(pair.leftId)?.getBoundingClientRect()
-    const right = rightElements.get(pair.rightId)?.getBoundingClientRect()
-    if (!left || !right) return []
-    return [{
-      x1: left.right - boardRect.left,
-      y1: left.top + left.height / 2 - boardRect.top,
-      x2: right.left - boardRect.left,
-      y2: right.top + right.height / 2 - boardRect.top,
-    }]
-  })
+  lines.value = calculateMatchingLines(
+    pairs.value,
+    boardRect,
+    id => leftElements.get(id)?.getBoundingClientRect(),
+    id => rightElements.get(id)?.getBoundingClientRect(),
+  )
 }
 
 function handleContentLoad() {
@@ -200,7 +195,8 @@ onBeforeUnmount(() => {
           class="relative z-20 flex min-h-14 w-full min-w-0 items-start gap-2 rounded-xl border border-white/15 bg-white/5 p-3 text-left transition hover:border-cyan-300/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
           :class="{ 'border-cyan-300 bg-cyan-300/15': selectedLeftId === option.id, 'ring-2 ring-emerald-300/60': pairForLeft(option.id) }"
           :aria-pressed="selectedLeftId === option.id"
-          :aria-label="`Kolom kiri ${index + 1}${pairForLeft(option.id) ? ', sudah dipasangkan' : ''}`"
+          :aria-labelledby="`matching-left-${question.id}-${option.id}`"
+          :aria-describedby="`matching-left-state-${question.id}-${option.id}`"
           @click="chooseLeft(option.id)"
         >
           <span
@@ -208,9 +204,14 @@ onBeforeUnmount(() => {
             aria-hidden="true"
           >{{ index + 1 }}</span>
           <span
+            :id="`matching-left-${question.id}-${option.id}`"
             class="rich-text-rendered min-w-0 flex-1"
             v-html="option.text"
           />
+          <span
+            :id="`matching-left-state-${question.id}-${option.id}`"
+            class="sr-only"
+          >{{ pairForLeft(option.id) ? 'Sudah dipasangkan' : 'Belum dipasangkan' }}</span>
         </button>
       </div>
 
@@ -226,7 +227,8 @@ onBeforeUnmount(() => {
           class="relative z-20 flex min-h-14 w-full min-w-0 items-start gap-2 rounded-xl border border-white/15 bg-white/5 p-3 text-left transition hover:border-cyan-300/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
           :class="{ 'ring-2 ring-emerald-300/60': pairForRight(option.id) }"
           :aria-pressed="Boolean(pairForRight(option.id))"
-          :aria-label="`Kolom kanan ${index + 1}${pairForRight(option.id) ? ', sudah dipasangkan' : ''}`"
+          :aria-labelledby="`matching-right-${question.id}-${option.id}`"
+          :aria-describedby="`matching-right-state-${question.id}-${option.id}`"
           @click="chooseRight(option.id)"
         >
           <span
@@ -234,9 +236,14 @@ onBeforeUnmount(() => {
             aria-hidden="true"
           >{{ index + 1 }}</span>
           <span
+            :id="`matching-right-${question.id}-${option.id}`"
             class="rich-text-rendered min-w-0 flex-1"
             v-html="option.text"
           />
+          <span
+            :id="`matching-right-state-${question.id}-${option.id}`"
+            class="sr-only"
+          >{{ pairForRight(option.id) ? 'Sudah dipasangkan' : 'Belum dipasangkan' }}</span>
         </button>
       </div>
     </div>

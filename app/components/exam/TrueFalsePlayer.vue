@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { createPlayerContentRenderer } from './player-content'
-import { normalizeTrueFalseAnswer, type TrueFalseAnswer } from './player-answers'
+import { clearTrueFalseAnswer, normalizeTrueFalseAnswer, setTrueFalseAnswer, type TrueFalseAnswer } from './player-answers'
 import type { ClientExamQuestion, QuestionAnswer } from './question-player'
 
 const props = defineProps<{
@@ -30,12 +30,12 @@ watch(() => [props.answer, statementIds.value] as const, () => {
 
 function setAnswer(statementId: string, value: boolean) {
   if (!statementIds.value.includes(statementId)) return
-  answers.value = { ...answers.value, [statementId]: value }
+  answers.value = setTrueFalseAnswer(answers.value, statementId, value, statementIds.value)
   emit('update:answer', { ...answers.value })
 }
 
 function clearAnswer(statementId: string) {
-  const next = Object.fromEntries(Object.entries(answers.value).filter(([id]) => id !== statementId))
+  const next = clearTrueFalseAnswer(answers.value, statementId)
   answers.value = next
   emit('update:answer', { ...next })
 }

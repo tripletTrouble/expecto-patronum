@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
-import { connectMatchingPair, normalizeMatchingPairs, removeMatchingPair } from '../../app/components/exam/matching-pairs'
+import { calculateMatchingLines, connectMatchingPair, normalizeMatchingPairs, removeMatchingPair } from '../../app/components/exam/matching-pairs'
 import { createPlayerContentRenderer } from '../../app/components/exam/player-content'
-import { normalizeMultipleAnswer, normalizeSingleAnswer, normalizeTrueFalseAnswer } from '../../app/components/exam/player-answers'
+import {
+  clearTrueFalseAnswer,
+  normalizeMultipleAnswer,
+  normalizeSingleAnswer,
+  normalizeTrueFalseAnswer,
+  selectSingleAnswer,
+  setTrueFalseAnswer,
+  toggleMultipleAnswer,
+} from '../../app/components/exam/player-answers'
 
 describe('exam player answer normalization', () => {
   it('restores only one valid single-choice option', () => {
@@ -19,6 +27,24 @@ describe('exam player answer normalization', () => {
     expect(normalizeTrueFalseAnswer({ first: true, second: false, missing: 'true' }, ['first', 'second']))
       .toEqual({ first: true, second: false })
     expect(normalizeTrueFalseAnswer([], ['first'])).toEqual({})
+  })
+
+  it('produces single-choice selections and supports clearing through an empty array', () => {
+    expect(selectSingleAnswer('option-1', ['option-1', 'option-2'])).toEqual(['option-1'])
+    expect(selectSingleAnswer('missing', ['option-1'])).toEqual([])
+  })
+
+  it('toggles multiple-choice selections and can return to empty', () => {
+    const selected = toggleMultipleAnswer([], 'option-1', ['option-1', 'option-2'])
+    expect(selected).toEqual(['option-1'])
+    expect(toggleMultipleAnswer(selected, 'option-2', ['option-1', 'option-2'])).toEqual(['option-1', 'option-2'])
+    expect(toggleMultipleAnswer(selected, 'option-1', ['option-1', 'option-2'])).toEqual([])
+  })
+
+  it('sets, changes, and clears true-false answers', () => {
+    const answered = setTrueFalseAnswer({}, 'statement-1', true, ['statement-1', 'statement-2'])
+    expect(setTrueFalseAnswer(answered, 'statement-1', false, ['statement-1'])).toEqual({ 'statement-1': false })
+    expect(clearTrueFalseAnswer(answered, 'statement-1')).toEqual({})
   })
 })
 
@@ -71,5 +97,15 @@ describe('matching pair state', () => {
     ]
     expect(removeMatchingPair(pairs, 'left-1', leftIds, rightIds)).toEqual([{ leftId: 'left-2', rightId: 'right-2' }])
     expect(removeMatchingPair(pairs, 'right-2', leftIds, rightIds)).toEqual([{ leftId: 'left-1', rightId: 'right-1' }])
+  })
+
+  it('calculates connector endpoints from current item rectangles', () => {
+    const lines = calculateMatchingLines(
+      [{ leftId: 'left-1', rightId: 'right-1' }],
+      { left: 10, top: 20, right: 410, height: 300 },
+      () => ({ left: 20, right: 180, top: 40, height: 40 }),
+      () => ({ left: 240, right: 390, top: 80, height: 60 }),
+    )
+    expect(lines).toEqual([{ x1: 170, y1: 40, x2: 230, y2: 90 }])
   })
 })

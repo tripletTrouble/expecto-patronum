@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { createPlayerContentRenderer } from './player-content'
-import { normalizeSingleAnswer } from './player-answers'
+import { normalizeSingleAnswer, selectSingleAnswer } from './player-answers'
 import type { ClientExamQuestion, QuestionAnswer } from './question-player'
 
 const props = defineProps<{
@@ -29,8 +29,9 @@ watch(() => [props.answer, optionIds.value] as const, () => {
 
 function selectOption(id: string) {
   if (!optionIds.value.includes(id)) return
-  selectedId.value = id
-  emit('update:answer', [id])
+  const next = selectSingleAnswer(id, optionIds.value)
+  selectedId.value = next[0] ?? null
+  emit('update:answer', next)
 }
 
 function clearAnswer() {
