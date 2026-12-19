@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { questionPlayerMap, type ClientExamQuestion, type QuestionAnswer } from '../../../components/exam/question-player'
 import { useExamAutosave } from '../../../composables/useExamAutosave'
 import { useExamTimer } from '../../../composables/useExamTimer'
+import { getErrorStatus } from '../../../utils/get-error-status'
 
 type ExamInfo = {
   title: string
@@ -94,7 +95,10 @@ watch(questions, (value) => {
   if (currentIndex.value >= value.length) currentIndex.value = Math.max(0, value.length - 1)
 }, { immediate: true })
 
-if (attemptError.value && getErrorStatus(attemptError.value) === 404) {
+if (getErrorStatus(examError.value) === 404) {
+  await navigateTo('/')
+}
+else if (attemptError.value && getErrorStatus(attemptError.value) === 404) {
   await navigateTo(`/exam/${encodeURIComponent(code.value)}`)
 }
 else if (attempt.value?.status === 'SUBMITTED' || attempt.value?.status === 'EXPIRED') {
@@ -102,14 +106,6 @@ else if (attempt.value?.status === 'SUBMITTED' || attempt.value?.status === 'EXP
 }
 
 useHead(() => ({ title: exam.value ? `${exam.value.title} - Mengerjakan ujian` : 'Mengerjakan ujian' }))
-
-function getErrorStatus(error: unknown) {
-  if (!error || typeof error !== 'object') return undefined
-  if ('statusCode' in error && typeof error.statusCode === 'number') return error.statusCode
-  if ('status' in error && typeof error.status === 'number') return error.status
-  if ('data' in error && error.data && typeof error.data === 'object' && 'statusCode' in error.data && typeof error.data.statusCode === 'number') return error.data.statusCode
-  return undefined
-}
 
 function hasAnswer(questionId: string) {
   const answer = answers[questionId]

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { guestAttemptBodySchema, type GuestAttemptBody } from '#shared/exam-attempt'
+import { getErrorStatus } from '../../utils/get-error-status'
 import { safeRedirect } from '../../utils/safe-redirect'
 
 type PublicExamInfo = {
@@ -26,7 +27,7 @@ const guestForm = reactive<GuestAttemptBody>({ name: '', identifier: '' })
 const formError = ref('')
 const isStarting = ref(false)
 
-const { data: exam } = await useFetch<PublicExamInfo>(() => `/api/exam/${encodeURIComponent(code.value)}`)
+const { data: exam, error: examError } = await useFetch<PublicExamInfo>(() => `/api/exam/${encodeURIComponent(code.value)}`)
 const { data: currentUser } = await useAsyncData<CurrentUser | null>(
   `exam-user-${code.value}`,
   () => requestFetch<CurrentUser>('/api/auth/me').catch(() => null),
@@ -55,6 +56,10 @@ const guestNameError = computed(() => {
 })
 const guestIdentifierError = computed(() => (guestForm.identifier ?? '').trim().length > 100 ? 'Identitas terlalu panjang.' : '')
 const finishedAttempt = computed(() => attempt.value?.status === 'SUBMITTED' || attempt.value?.status === 'EXPIRED' ? attempt.value : null)
+
+if (getErrorStatus(examError.value) === 404) {
+  await navigateTo('/')
+}
 
 useHead(() => ({ title: exam.value ? `${exam.value.title} - Ujian` : 'Ujian tidak ditemukan' }))
 

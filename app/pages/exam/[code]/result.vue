@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { getErrorStatus } from '../../../utils/get-error-status'
+
 type ExamInfo = {
   title: string
 }
@@ -33,7 +35,10 @@ const percentageText = computed(() => {
   return `${Math.round(percentage * 100) / 100}%`
 })
 
-if (attemptError.value && getErrorStatus(attemptError.value) === 404) {
+if (getErrorStatus(examError.value) === 404) {
+  await navigateTo('/')
+}
+else if (attemptError.value && getErrorStatus(attemptError.value) === 404) {
   await navigateTo(`/exam/${encodeURIComponent(code.value)}`)
 }
 else if (attempt.value?.status === 'IN_PROGRESS') {
@@ -41,14 +46,6 @@ else if (attempt.value?.status === 'IN_PROGRESS') {
 }
 
 useHead(() => ({ title: exam.value ? `${exam.value.title} - Hasil ujian` : 'Hasil ujian' }))
-
-function getErrorStatus(error: unknown) {
-  if (!error || typeof error !== 'object') return undefined
-  if ('statusCode' in error && typeof error.statusCode === 'number') return error.statusCode
-  if ('status' in error && typeof error.status === 'number') return error.status
-  if ('data' in error && error.data && typeof error.data === 'object' && 'statusCode' in error.data && typeof error.data.statusCode === 'number') return error.data.statusCode
-  return undefined
-}
 </script>
 
 <template>
