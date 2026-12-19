@@ -90,4 +90,15 @@ describe('exam autosave queue', () => {
     await flushed
     expect(save).toHaveBeenCalledTimes(2)
   })
+
+  it('bounds a flush when an offline save cannot finish', async () => {
+    const save = vi.fn().mockResolvedValue({})
+    const queue = createAutosaveQueue({ save, isOnline: () => false, debounceMs: 0 })
+    queue.enqueue('q1', 'answer')
+    await vi.advanceTimersByTimeAsync(0)
+    const flushed = queue.flush(100)
+    await vi.advanceTimersByTimeAsync(100)
+    await expect(flushed).resolves.toBe(false)
+    expect(save).not.toHaveBeenCalled()
+  })
 })
