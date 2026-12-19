@@ -64,13 +64,13 @@ describe('getAttempt', () => {
     expect(findFirstAttempt).toHaveBeenCalledWith(expect.objectContaining({ where: { examId: 'exam-1', tokenHash: createHash('sha256').update('guest-token').digest('hex') } }))
   })
 
-  it('falls back to a guest attempt when an authenticated student has no account attempt', async () => {
+  it('does not fall back to a guest attempt for an authenticated student', async () => {
     findFirstAttempt.mockResolvedValue({ status: 'IN_PROGRESS', deadlineAt: now, snapshot: snapshot(), answers: [] })
 
-    await expect(getAttempt({ code: 'abcd2345', studentId: 'student-1', cookieToken: 'guest-token', now })).resolves.toMatchObject({ status: 'IN_PROGRESS' })
+    await expect(getAttempt({ code: 'abcd2345', studentId: 'student-1', cookieToken: 'guest-token', now })).rejects.toMatchObject({ code: 'NOT_FOUND' })
 
     expect(findUniqueAttempt).toHaveBeenCalled()
-    expect(findFirstAttempt).toHaveBeenCalledWith(expect.objectContaining({ where: { examId: 'exam-1', tokenHash: expect.any(String) } }))
+    expect(findFirstAttempt).not.toHaveBeenCalled()
   })
 
   it('does not find a token belonging to another exam', async () => {

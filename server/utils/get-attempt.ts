@@ -113,7 +113,7 @@ export async function getAttempt(input: GetAttemptInput): Promise<AttemptState> 
         select,
       })
     : null
-  const attempt = accountAttempt ?? (input.cookieToken
+  const attempt = accountAttempt ?? (!input.studentId && input.cookieToken
     ? await prisma.attempt.findFirst({
         where: { examId: exam.id, tokenHash: hashToken(input.cookieToken) },
         select,
