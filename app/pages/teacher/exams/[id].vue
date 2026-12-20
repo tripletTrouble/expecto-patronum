@@ -4,6 +4,7 @@ import QuestionPreview from '../../../components/teacher/questions/QuestionPrevi
 import type { ExamSettings } from '#shared/exam-settings'
 import { examErrorDetails } from '../../../utils/exam-error'
 import { buildExamShareLink } from '../../../utils/exam-share'
+import { flattenCategoryOptions } from '../../../utils/category-tree'
 
 definePageMeta({ layout: 'dashboard' })
 
@@ -20,7 +21,7 @@ type QuestionResponse = {
   data: Question[]
   pagination: { page: number, pageSize: number, total: number, totalPages: number }
 }
-type CategoryResponse = { data: Array<{ id: string, name: string }> }
+type CategoryResponse = { data: Array<{ id: string, name: string, parentId: string | null }> }
 type ExamQuestion = Question & { order: number }
 type ExamDetail = ExamSettings & {
   id: string
@@ -38,7 +39,7 @@ const isSubmitting = ref(false)
 const errorMessage = ref('')
 const fieldErrors = ref<Record<string, string>>({})
 const bankQuestions = ref<Question[]>([])
-const categories = ref<Array<{ id: string, name: string }>>([])
+const categories = ref<Array<{ id: string, name: string, parentId: string | null }>>([])
 const bankPagination = ref<QuestionResponse['pagination']>({ page: 1, pageSize: 12, total: 0, totalPages: 0 })
 const search = ref('')
 const categoryId = ref<string | undefined>(undefined)
@@ -54,6 +55,10 @@ const publicationProblems = ref<string[]>([])
 const isPublishing = ref(false)
 const copyFeedback = ref<'code' | 'link' | 'error' | ''>('')
 const runtimeConfig = useRuntimeConfig()
+const categoryOptions = computed(() => [
+  { label: 'Semua kategori', value: undefined },
+  ...flattenCategoryOptions(categories.value).map(category => ({ label: category.label, value: category.id })),
+])
 
 const examShareLink = computed(() => exam.value?.status === 'PUBLISHED'
   ? buildExamShareLink(runtimeConfig.public.appBaseUrl, exam.value.code)
@@ -88,10 +93,10 @@ function messageFrom(error: unknown, fallback: string) {
 }
 
 function typeLabel(type: QuestionType) {
-  if (type === 'MULTIPLE') return 'Pilihan ganda'
+  if (type === 'MULTIPLE') return 'Pilihan ganda complex'
   if (type === 'MATCHING') return 'Mencocokkan'
   if (type === 'TRUE_FALSE') return 'Benar atau Salah'
-  return 'Pilihan tunggal'
+  return 'Pilihan ganda'
 }
 
 function selectedIds() {
@@ -514,7 +519,7 @@ if (exam.value) await loadQuestionBank()
             />
             <USelect
               v-model="categoryId"
-              :items="[{ label: 'Semua kategori', value: undefined }, ...categories.map(category => ({ label: category.name, value: category.id }))]"
+              :items="categoryOptions"
               placeholder="Semua kategori"
               aria-label="Filter kategori"
               @update:model-value="bankPagination.page = 1; loadQuestionBank()"

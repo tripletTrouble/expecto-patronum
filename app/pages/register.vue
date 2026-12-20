@@ -126,7 +126,7 @@ async function submitRegistration() {
 <template>
   <AuthShell>
     <div>
-      <div class="mb-6">
+      <div class="mb-6 text-center">
         <h1 class="text-highlighted text-2xl font-bold">
           Buat akun siswa
         </h1>

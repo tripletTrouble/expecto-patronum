@@ -2,7 +2,7 @@ import sanitizeHtml from 'sanitize-html'
 
 import {
   BODY_ALLOWED_TAGS,
-  INLINE_ALLOWED_TAGS,
+  OPTION_ALLOWED_TAGS,
   createSanitizer,
 } from '#shared/question-validation'
 
@@ -23,13 +23,19 @@ export function sanitizeEditorContent(html: string, mode: 'body' | 'option') {
   return editorSanitizer.option(sanitizePastedContent(html, mode))
 }
 
+export function editorContentNeedsSync(currentEditorHtml: string, modelValue: string, mode: 'body' | 'option') {
+  return sanitizeEditorContent(modelValue, mode) !== sanitizeEditorContent(currentEditorHtml, mode)
+}
+
 export function sanitizePastedContent(html: string, mode: 'body' | 'option') {
-  const allowedTags = mode === 'body' ? BODY_ALLOWED_TAGS : INLINE_ALLOWED_TAGS
+  const allowedTags = mode === 'body' ? BODY_ALLOWED_TAGS : OPTION_ALLOWED_TAGS
   const sanitized = sanitizeHtml(html, {
     allowedTags: [...allowedTags, 'img'],
     allowedAttributes: {
       img: ['src', 'alt'],
       span: ['data-type', 'data-latex'],
+      th: ['colspan', 'rowspan', 'colwidth'],
+      td: ['colspan', 'rowspan', 'colwidth'],
     },
     allowedSchemes: [],
     allowProtocolRelative: false,

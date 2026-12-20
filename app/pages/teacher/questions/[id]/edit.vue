@@ -2,17 +2,19 @@
 import QuestionEditor from '../../../../components/teacher/questions/QuestionEditor.vue'
 import { isEditableQuestionType } from '../../../../components/teacher/questions/question-editor-utils'
 import type { QuestionForm, SavedQuestion } from '../../../../components/teacher/questions/question-editor-utils'
+import { flattenCategoryOptions } from '../../../../utils/category-tree'
 
 definePageMeta({ layout: 'dashboard' })
 useHead({ title: 'Ubah soal - Expecto Patronum' })
 
-type Category = { id: string, name: string }
+type Category = { id: string, name: string, parentId: string | null }
 type CategoryResponse = { data: Category[] }
 
 const route = useRoute()
 const questionId = String(route.params.id)
 const question = ref<SavedQuestion | null>(null)
 const categories = ref<Category[]>([])
+const categoryOptions = computed(() => flattenCategoryOptions(categories.value).map(category => ({ id: category.id, name: category.label })))
 const isLoading = ref(true)
 const isSubmitting = ref(false)
 const errorMessage = ref('')
@@ -67,7 +69,7 @@ await loadQuestion()
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <p class="text-sm text-indigo-200">
-          Bank soal
+          Workspace
         </p>
         <h1 class="text-2xl font-semibold text-white">
           Ubah soal
@@ -101,7 +103,7 @@ await loadQuestion()
       <QuestionEditor
         v-else-if="question"
         :initial-question="question"
-        :categories="categories"
+        :categories="categoryOptions"
         :submitting="isSubmitting"
         :server-error="errorMessage"
         submit-label="Simpan perubahan"

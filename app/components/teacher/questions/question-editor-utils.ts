@@ -41,6 +41,41 @@ export function isEditableQuestionType(type: string): type is EditableQuestionTy
   return type === 'SINGLE' || type === 'MULTIPLE' || type === 'MATCHING' || type === 'TRUE_FALSE'
 }
 
+export function questionTypeLabel(type: EditableQuestionType) {
+  if (type === 'MULTIPLE') return 'Pilihan ganda complex'
+  if (type === 'MATCHING') return 'Mencocokkan'
+  if (type === 'TRUE_FALSE') return 'Benar atau Salah'
+  return 'Pilihan ganda'
+}
+
+export function optionLabel(index: number) {
+  let value = index + 1
+  let label = ''
+  while (value > 0) {
+    const remainder = (value - 1) % 26
+    label = String.fromCharCode(65 + remainder) + label
+    value = Math.floor((value - 1) / 26)
+  }
+  return label
+}
+
+export function questionEditorTitle(categoryPath: string[]) {
+  const path = categoryPath.filter(Boolean).join(' - ')
+  return path ? `Buat soal di ${path}` : 'Buat soal'
+}
+
+export function questionEditTitle(categoryPath: string[]) {
+  const path = categoryPath.filter(Boolean).join(' - ')
+  return path ? `Ubah soal di ${path}` : 'Ubah soal'
+}
+
+export function optionEditorTitle(type: EditableQuestionType, index: number, side?: 'LEFT' | 'RIGHT') {
+  const position = index + 1
+  if (type === 'TRUE_FALSE') return `Edit pernyataan ${position}`
+  if (type === 'MATCHING' && side) return `Edit ${side === 'LEFT' ? 'kiri' : 'kanan'} ${Math.ceil(position / 2)}`
+  return `Edit opsi ${position}`
+}
+
 export function createEmptyQuestion(type: EditableQuestionType = 'SINGLE', categoryId = ''): QuestionForm {
   const options = type === 'MATCHING'
     ? Array.from({ length: DEFAULT_OPTION_COUNT }, (_, index) => [

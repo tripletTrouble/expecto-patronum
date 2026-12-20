@@ -140,7 +140,7 @@ async function submitRegistration() {
     </div>
 
     <template v-else>
-      <div class="mb-6">
+      <div class="mb-6 text-center">
         <h1 class="text-highlighted text-2xl font-bold">
           Daftar sebagai guru
         </h1>

@@ -2,6 +2,7 @@
 import { createSanitizer } from '#shared/question-validation'
 import { computed } from 'vue'
 import { renderRichText } from '../../utils/rich-text-renderer'
+import { optionLabel } from '../teacher/questions/question-editor-utils'
 import type { ClientExamQuestion, QuestionAnswer } from './question-player'
 
 const props = defineProps<{
@@ -57,7 +58,7 @@ const renderedOptions = computed(() => (props.question.options ?? []).map(option
         <span
           class="shrink-0 text-sm font-semibold text-cyan-200"
           aria-hidden="true"
-        >{{ index + 1 }}</span>
+        >{{ optionLabel(index) }}</span>
         <div
           class="rich-text-rendered min-w-0"
           v-html="option.text"

@@ -72,13 +72,17 @@ model RateLimitCounter {
 model Category {
   id        String   @id @default(cuid())
   teacherId String
+  parentId  String?
   name      String
   createdAt DateTime @default(now())
 
   teacher   User       @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  Category[] @relation("CategoryTree")
   questions Question[]
 
   @@index([teacherId])
+  @@index([teacherId, parentId])
 }
 
 model Question {

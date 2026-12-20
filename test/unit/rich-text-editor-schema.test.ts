@@ -8,6 +8,7 @@ import Italic from '@tiptap/extension-italic'
 import Underline from '@tiptap/extension-underline'
 import Subscript from '@tiptap/extension-subscript'
 import Superscript from '@tiptap/extension-superscript'
+import { TableKit } from '@tiptap/extension-table'
 
 import { UploadedImage } from '../../app/components/editor/image-extension'
 import { sanitizeEditorContent } from '../../app/components/editor/rich-text-editor-utils'
@@ -33,6 +34,42 @@ describe('compact rich text editor schema', () => {
       type: 'uploadedImage',
       attrs: { src: '/api/media/abcdefghijklmnopqrstuvwxyz123456.webp', alt: 'diagram' },
     })
+    editor.destroy()
+  })
+
+  it('supports inserting a table in the full editor schema', () => {
+    const editor = new Editor({
+      extensions: [Document, Paragraph, Text, TableKit.configure({ table: { resizable: false } })],
+      content: { type: 'doc', content: [{ type: 'paragraph' }] },
+    })
+
+    expect(editor.commands.insertTable({ rows: 2, cols: 2, withHeaderRow: true })).toBe(true)
+    expect(editor.getJSON().content?.[0]).toMatchObject({
+      type: 'table',
+      content: [
+        { type: 'tableRow', content: [{ type: 'tableHeader' }, { type: 'tableHeader' }] },
+        { type: 'tableRow', content: [{ type: 'tableCell' }, { type: 'tableCell' }] },
+      ],
+    })
+    editor.destroy()
+  })
+
+  it('supports adding and deleting table rows and columns', () => {
+    const editor = new Editor({
+      extensions: [Document, Paragraph, Text, TableKit.configure({ table: { resizable: false } })],
+      content: { type: 'doc', content: [{ type: 'paragraph' }] },
+    })
+
+    editor.commands.insertTable({ rows: 2, cols: 2, withHeaderRow: true })
+    expect(editor.commands.addRowAfter()).toBe(true)
+    expect(editor.commands.addColumnAfter()).toBe(true)
+    expect(editor.commands.deleteRow()).toBe(true)
+    expect(editor.commands.deleteColumn()).toBe(true)
+    expect(editor.getJSON().content?.[0]?.content).toHaveLength(2)
+    expect(editor.getJSON().content?.[0]?.content?.[0]?.content).toHaveLength(2)
+    expect(editor.commands.deleteTable()).toBe(true)
+    expect(editor.getJSON().content).toHaveLength(1)
+    expect(editor.getJSON().content?.[0]?.type).toBe('paragraph')
     editor.destroy()
   })
 })

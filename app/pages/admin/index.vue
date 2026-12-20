@@ -7,8 +7,8 @@ useHead({ title: 'Dashboard admin - Expecto Patronum' })
 <template>
   <UEmpty
     icon="i-lucide-layout-dashboard"
-    title="Dashboard admin"
+    title="Dashboard guru"
     description="Konten dashboard admin akan segera hadir."
-    class="min-h-full"
+    variant="naked"
   />
 </template>

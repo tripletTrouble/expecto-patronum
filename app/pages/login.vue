@@ -47,7 +47,7 @@ async function submitLogin() {
 
 <template>
   <AuthShell>
-    <div class="mb-8">
+    <div class="mb-8 text-center">
       <h1 class="text-highlighted text-2xl font-bold">
         Masuk ke akun
       </h1>

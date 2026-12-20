@@ -1,7 +1,7 @@
 import { readBody } from 'h3'
 
 import { requireRole } from '../../../utils/require-role'
-import { categoryBodySchema, createTeacherCategory } from '../../../utils/teacher-categories'
+import { categoryBodySchema, CategoryError, createTeacherCategory } from '../../../utils/teacher-categories'
 
 export default defineEventHandler(async (event) => {
   const teacher = await requireRole(event, ['TEACHER'])
@@ -11,11 +11,12 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    return await createTeacherCategory(teacher.id, result.data.name)
+    return await createTeacherCategory(teacher.id, result.data.name, result.data.parentId ?? null)
   }
   catch (error: unknown) {
-    if (error instanceof Error && error.name === 'CategoryError' && 'code' in error && error.code === 'DUPLICATE') {
-      throw createError({ statusCode: 409, statusMessage: 'Conflict', message: error.message })
+    if (error instanceof CategoryError) {
+      if (error.code === 'DUPLICATE') throw createError({ statusCode: 409, statusMessage: 'Conflict', message: error.message })
+      if (error.code === 'INVALID_PARENT' || error.code === 'CYCLE') throw createError({ statusCode: 400, statusMessage: 'Bad Request', message: error.message })
     }
     throw error
   }

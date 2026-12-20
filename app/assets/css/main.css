@@ -5,6 +5,44 @@
   --color-translucent: rgb(255 255 255 / .08);
 }
 
+:root {
+  --app-shell-bg: #f3f0eb;
+  --app-shell-surface: #fffdfa;
+  --app-shell-border: #ded8d0;
+  --app-shell-text: #1f1c19;
+  --app-shell-muted: #6e665e;
+  --app-shell-input: #fffdfa;
+  --app-shell-input-border: #cfc7bd;
+  --app-shell-accent: #2b9cc2;
+  --app-shell-accent-hover: #2084aa;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --app-shell-bg: #11100f;
+    --app-shell-surface: #1c1a18;
+    --app-shell-border: #393430;
+    --app-shell-text: #f4efe8;
+    --app-shell-muted: #b8afa5;
+    --app-shell-input: #25221f;
+    --app-shell-input-border: #4b443e;
+    --app-shell-accent: #67c7e2;
+    --app-shell-accent-hover: #8ad9ee;
+  }
+}
+
+.dark {
+  --app-shell-bg: #11100f;
+  --app-shell-surface: #1c1a18;
+  --app-shell-border: #393430;
+  --app-shell-text: #f4efe8;
+  --app-shell-muted: #b8afa5;
+  --app-shell-input: #25221f;
+  --app-shell-input-border: #4b443e;
+  --app-shell-accent: #67c7e2;
+  --app-shell-accent-hover: #8ad9ee;
+}
+
 body {
   @apply bg-linear-to-br from-slate-950 via-indigo-950 to-slate-950;
   font-family: Inter, sans-serif;
@@ -12,18 +50,103 @@ body {
 
 body.dashboard-page {
   overflow: hidden;
+  background-color: var(--app-shell-bg);
+  background-image: none;
+  color: var(--app-shell-text);
 }
 
-body::before {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  content: "";
-  background:
-    radial-gradient(circle at 8% 28%, rgb(34 211 238 / 0.16), transparent 24rem),
-    radial-gradient(circle at 92% 12%, rgb(99 102 241 / 0.2), transparent 28rem),
-    radial-gradient(circle at 55% 100%, rgb(129 140 248 / 0.14), transparent 26rem);
+.app-shell {
+  --ui-bg: var(--app-shell-bg);
+  --ui-bg-muted: var(--app-shell-surface);
+  --ui-bg-elevated: var(--app-shell-surface);
+  --ui-bg-accented: var(--app-shell-border);
+  --ui-border: var(--app-shell-border);
+  --ui-border-muted: var(--app-shell-border);
+  --ui-border-accented: var(--app-shell-accent);
+  --ui-text: var(--app-shell-text);
+  --ui-text-highlighted: var(--app-shell-text);
+  --ui-text-muted: var(--app-shell-muted);
+  --ui-text-toned: var(--app-shell-muted);
+  --ui-text-dimmed: var(--app-shell-muted);
+  --ui-text-inverted: var(--app-shell-bg);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  .app-shell {
+    color-scheme: dark;
+  }
+}
+
+.dark .app-shell {
+  color-scheme: dark;
+}
+
+.auth-shell {
+  --auth-bg: var(--app-shell-bg);
+  --auth-surface: var(--app-shell-surface);
+  --auth-border: var(--app-shell-border);
+  --auth-text: var(--app-shell-text);
+  --auth-muted: var(--app-shell-muted);
+  --auth-input: var(--app-shell-input);
+  --auth-input-border: var(--app-shell-input-border);
+  --auth-accent: var(--app-shell-accent);
+  --auth-accent-hover: var(--app-shell-accent-hover);
+  color-scheme: light;
+  background-color: var(--auth-bg);
+  color: var(--auth-text);
+}
+
+@media (prefers-color-scheme: dark) {
+  .auth-shell {
+    color-scheme: dark;
+  }
+}
+
+.dark .auth-shell {
+  color-scheme: dark;
+}
+
+.auth-shell__form {
+  background-color: transparent;
+}
+
+.auth-shell__visual {
+  background-color: #24211e;
+}
+
+.auth-brand {
+  color: var(--auth-accent);
+}
+
+.auth-brand:focus-visible {
+  outline-color: var(--auth-accent);
+}
+
+.auth-brand__logo {
+  flex: none;
+  height: 2rem;
+  width: 2rem;
+}
+
+.auth-brand__name {
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+}
+
+.auth-shell input {
+  background-color: var(--auth-input) !important;
+  border-color: var(--auth-input-border) !important;
+  box-shadow: 0 0 0 1px var(--auth-input-border) inset !important;
+  color: var(--auth-text) !important;
+}
+
+.auth-shell input:focus-visible {
+  box-shadow: 0 0 0 2px var(--auth-accent) !important;
+}
+
+.auth-shell input::placeholder {
+  color: var(--auth-muted);
 }
 
 .rich-text-editor {
@@ -153,6 +276,31 @@ body::before {
   list-style: decimal;
 }
 
+.rich-text-editor__prose table,
+.rich-text-rendered table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.rich-text-editor__prose th,
+.rich-text-editor__prose td,
+.rich-text-rendered th,
+.rich-text-rendered td {
+  min-width: 4rem;
+  padding: 0.5rem;
+  border: 1px solid rgb(148 163 184 / 0.55);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.rich-text-editor__prose th,
+.rich-text-rendered th {
+  background: rgb(99 102 241 / 0.2);
+  font-weight: 700;
+}
+
 .rich-text-editor__prose sub,
 .rich-text-editor__prose sup,
 .rich-text-rendered sub,
@@ -206,4 +354,20 @@ input:autofill {
   background-color: #ffffff !important;
   box-shadow: 0 0 0 1000px #ffffff inset;
   transition: background-color 9999s ease-out 0s;
+}
+
+.auth-shell input:-webkit-autofill,
+.auth-shell input:-webkit-autofill:hover,
+.auth-shell input:-webkit-autofill:focus,
+.auth-shell input:-webkit-autofill:active,
+.auth-shell input:autofill {
+  -webkit-text-fill-color: var(--auth-text) !important;
+  background-color: var(--auth-input) !important;
+  box-shadow: 0 0 0 1000px var(--auth-input) inset, 0 0 0 1px var(--auth-input-border) inset !important;
+  caret-color: var(--auth-text);
+}
+
+.auth-shell input:-webkit-autofill:focus,
+.auth-shell input:autofill:focus {
+  box-shadow: 0 0 0 1000px var(--auth-input) inset, 0 0 0 2px var(--auth-accent) !important;
 }

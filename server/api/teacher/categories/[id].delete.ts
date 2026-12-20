@@ -16,6 +16,7 @@ export default defineEventHandler(async (event) => {
     if (error instanceof CategoryError) {
       if (error.code === 'NOT_FOUND') throw createError({ statusCode: 404, statusMessage: 'Not Found', message: error.message })
       if (error.code === 'HAS_QUESTIONS') throw createError({ statusCode: 409, statusMessage: 'Conflict', message: error.message })
+      if (error.code === 'HAS_CHILDREN') throw createError({ statusCode: 409, statusMessage: 'Conflict', message: error.message })
     }
     throw error
   }

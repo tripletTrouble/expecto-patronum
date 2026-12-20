@@ -175,14 +175,16 @@ describe('question sanitizer', () => {
     expect(clean).toContain('<em>B</em>')
     expect(clean).toContain('<u>C</u>')
     expect(clean).toContain('<br />')
+    expect(clean).toContain('<table><tr><td>bad</td></tr></table>')
     expect(clean).not.toContain('<iframe')
-    expect(clean).not.toMatch(/on\w+\s*=|script|img|svg|href|table|td|alert/i)
+    expect(clean).not.toMatch(/on\w+\s*=|script|img|svg|href|alert/i)
   })
 
-  it('keeps only inline formatting for options', () => {
-    const clean = sanitizer.option('<strong>A</strong><p>B</p><ul><li>C</li></ul><iframe src="x"></iframe><span style="color:red">D</span>')
+  it('keeps inline formatting and safe tables for options', () => {
+    const clean = sanitizer.option('<strong>A</strong><p>B</p><ul><li>C</li></ul><table><tr><th colspan="2">Header</th></tr><tr><td>D</td><td>E</td></tr></table><iframe src="x"></iframe><span style="color:red">F</span>')
     expect(clean).toContain('<strong>A</strong>')
-    expect(clean).not.toMatch(/<p|<ul|<li|iframe|style|span/i)
+    expect(clean).toContain('<table><tr><th colspan="2">Header</th></tr><tr><td>D</td><td>E</td></tr></table>')
+    expect(clean).not.toMatch(/<p|<ul|<li|iframe|style|<span/i)
   })
 
   it('supports adding allowlisted elements through configuration', () => {

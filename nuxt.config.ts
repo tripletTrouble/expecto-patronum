@@ -9,6 +9,14 @@ export default defineNuxtConfig({
       htmlAttrs: {
         lang: 'id',
       },
+      link: [
+        {
+          rel: 'icon',
+          type: 'image/webp',
+          href: '/logo.webp',
+          sizes: '512x512',
+        },
+      ],
     },
   },
   css: ['~/assets/css/main.css'],

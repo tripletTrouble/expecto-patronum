@@ -4,6 +4,7 @@ import { computed } from 'vue'
 
 import { createSanitizer } from '#shared/question-validation'
 import { renderRichText } from '../../../utils/rich-text-renderer'
+import { optionLabel } from './question-editor-utils'
 import type { EditableQuestionType, QuestionOptionInput } from './question-editor-utils'
 
 type PreviewOption = Omit<QuestionOptionInput, 'side' | 'matchKey'> & {
@@ -154,7 +155,7 @@ function answerLabel(option: PreviewOption) {
               class="question-preview__option-number shrink-0"
               aria-hidden="true"
             >
-              {{ index + 1 }}
+              {{ optionLabel(index) }}
             </span>
             <div
               class="rich-text-rendered min-w-0 flex-1"

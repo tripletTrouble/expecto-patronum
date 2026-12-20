@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { createPlayerContentRenderer } from './player-content'
 import { normalizeMultipleAnswer, toggleMultipleAnswer } from './player-answers'
+import { optionLabel } from '../teacher/questions/question-editor-utils'
 import type { ClientExamQuestion, QuestionAnswer } from './question-player'
 
 const props = defineProps<{
@@ -70,7 +71,7 @@ function toggleOption(id: string) {
         <span
           class="shrink-0 text-sm font-semibold text-cyan-200"
           aria-hidden="true"
-        >{{ index + 1 }}</span>
+        >{{ optionLabel(index) }}</span>
         <span
           class="rich-text-rendered min-w-0 flex-1"
           v-html="option.text"
