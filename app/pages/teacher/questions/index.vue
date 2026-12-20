@@ -85,6 +85,7 @@ const deletingCategory = ref<Category | null>(null)
 const isCategoryModalOpen = ref(false)
 const isDeleteCategoryModalOpen = ref(false)
 const isSavingCategory = ref(false)
+const isDeletingCategory = ref(false)
 const isCreateQuestionDrawerOpen = ref(false)
 const isCreatingQuestion = ref(false)
 const createQuestionError = ref('')
@@ -100,6 +101,20 @@ let requestGeneration = 0
 const dateFormatter = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' })
 const config = useRuntimeConfig()
 const questionSanitizer = createSanitizer({ mediaPublicUrlPrefix: config.public.mediaPublicUrlPrefix })
+const isMutationInProgress = computed(() =>
+  isSavingCategory.value
+  || isDeletingCategory.value
+  || isCreatingQuestion.value
+  || isUpdatingQuestion.value
+  || isDeletingQuestion.value,
+)
+const mutationLabel = computed(() =>
+  isSavingCategory.value || isCreatingQuestion.value || isUpdatingQuestion.value
+    ? 'Menyimpan perubahan...'
+    : isDeletingCategory.value || isDeletingQuestion.value
+      ? 'Menghapus...'
+      : 'Memproses...',
+)
 
 const categoryPath = computed(() =>
   getCategoryPath(categories.value, selectedCategoryId.value),
@@ -374,6 +389,7 @@ async function confirmDeleteCategory() {
   if (!deletingCategory.value) return
   const category = deletingCategory.value
   isDeleteCategoryModalOpen.value = false
+  isDeletingCategory.value = true
   try {
     await $fetch(`/api/teacher/categories/${category.id}`, {
       method: 'DELETE',
@@ -389,6 +405,7 @@ async function confirmDeleteCategory() {
     )
   }
   finally {
+    isDeletingCategory.value = false
     deletingCategory.value = null
   }
 }
@@ -448,7 +465,26 @@ await loadWorkspace()
 <!-- Question bodies are sanitized before rendering rich text and LaTeX. -->
 <!-- eslint-disable vue/no-v-html -->
 <template>
-  <section class="min-h-full">
+  <section
+    class="min-h-full"
+    :aria-busy="isMutationInProgress"
+  >
+    <div
+      v-if="isMutationInProgress"
+      class="fixed inset-0 z-[90] grid place-items-center bg-slate-950/55 p-6 backdrop-blur-sm"
+      role="status"
+      aria-live="polite"
+      :aria-label="mutationLabel"
+    >
+      <div class="flex items-center gap-3 rounded-xl border border-white/15 bg-slate-950/90 px-5 py-4 text-sm font-medium text-white shadow-2xl">
+        <UIcon
+          name="i-lucide-loader-circle"
+          class="size-5 animate-spin text-cyan-300"
+          aria-hidden="true"
+        />
+        {{ mutationLabel }}
+      </div>
+    </div>
     <div class="mx-auto max-w-6xl space-y-8">
       <div
         class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between"
