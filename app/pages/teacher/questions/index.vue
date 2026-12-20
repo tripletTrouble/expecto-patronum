@@ -471,7 +471,7 @@ await loadWorkspace()
   >
     <div
       v-if="isMutationInProgress"
-      class="fixed inset-0 z-[90] grid place-items-center bg-slate-950/55 p-6 backdrop-blur-sm"
+      class="fixed inset-0 z-50 grid place-items-center bg-slate-950/55 p-6 backdrop-blur-sm"
       role="status"
       aria-live="polite"
       :aria-label="mutationLabel"
@@ -852,7 +852,7 @@ await loadWorkspace()
       :title="createQuestionTitle"
       :description="`Isi blok pertanyaan dan opsi untuk ${currentCategoryName()}.`"
       :close="{ color: 'neutral', variant: 'ghost' }"
-      :ui="{ content: 'w-full sm:max-w-2xl lg:max-w-5xl' }"
+      :ui="{ overlay: 'z-40', content: 'z-[60] w-full sm:max-w-2xl lg:max-w-5xl' }"
     >
       <template #body>
         <QuestionEditor
@@ -876,7 +876,7 @@ await loadWorkspace()
       :title="editQuestionTitle"
       :description="`Ubah blok pertanyaan dan opsi untuk ${currentEditQuestionName()}.`"
       :close="{ color: 'neutral', variant: 'ghost' }"
-      :ui="{ content: 'w-full sm:max-w-2xl lg:max-w-5xl' }"
+      :ui="{ overlay: 'z-40', content: 'z-[60] w-full sm:max-w-2xl lg:max-w-5xl' }"
       @after:leave="editingQuestion = null"
     >
       <template #body>
@@ -898,6 +898,7 @@ await loadWorkspace()
     <UModal
       v-model:open="isCategoryModalOpen"
       :title="categoryDialogTitle"
+      :ui="{ overlay: 'z-40', content: 'z-[60]' }"
     >
       <template #body>
         <UFormField
@@ -938,6 +939,7 @@ await loadWorkspace()
     <UModal
       v-model:open="isDeleteCategoryModalOpen"
       title="Hapus kategori"
+      :ui="{ overlay: 'z-40', content: 'z-[60]' }"
     >
       <template #body>
         <p class="text-sm">
@@ -969,6 +971,7 @@ await loadWorkspace()
     <UModal
       v-model:open="isPreviewModalOpen"
       title="Pratinjau soal"
+      :ui="{ overlay: 'z-40', content: 'z-[60]' }"
     >
       <template #body>
         <QuestionPreview
@@ -982,6 +985,7 @@ await loadWorkspace()
     <UModal
       v-model:open="isDeleteQuestionModalOpen"
       title="Hapus soal"
+      :ui="{ overlay: 'z-40', content: 'z-[60]' }"
     >
       <template #body>
         <p class="text-sm">
