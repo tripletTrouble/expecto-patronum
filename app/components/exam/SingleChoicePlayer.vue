@@ -34,11 +34,6 @@ function selectOption(id: string) {
   selectedId.value = next[0] ?? null
   emit('update:answer', next)
 }
-
-function clearAnswer() {
-  selectedId.value = null
-  emit('update:answer', [])
-}
 </script>
 
 <!-- Sanitized content is rendered through the shared player renderer. -->
@@ -82,14 +77,5 @@ function clearAnswer() {
         />
       </label>
     </fieldset>
-
-    <button
-      v-if="selectedId"
-      type="button"
-      class="min-h-11 rounded-lg border border-white/20 px-4 text-sm font-medium text-indigo-100 transition hover:border-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
-      @click="clearAnswer"
-    >
-      Hapus jawaban
-    </button>
   </article>
 </template>

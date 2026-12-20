@@ -26,7 +26,7 @@ async function submitLogin() {
 
     const user = await $fetch<{ role: 'ADMIN' | 'TEACHER' | 'STUDENT' }>('/api/auth/me')
     const redirect = typeof route.query.redirect === 'string' ? safeRedirect(route.query.redirect) : undefined
-    const dashboard = user.role === 'ADMIN' ? '/admin' : user.role === 'TEACHER' ? '/teacher' : '/'
+    const dashboard = user.role === 'ADMIN' ? '/admin' : user.role === 'TEACHER' ? '/teacher' : '/student'
 
     await navigateTo(redirect ?? dashboard)
   }

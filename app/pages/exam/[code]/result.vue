@@ -5,6 +5,10 @@ type ExamInfo = {
   title: string
 }
 
+type CurrentUser = {
+  role: 'ADMIN' | 'TEACHER' | 'STUDENT'
+}
+
 type AttemptState
   = | { status: 'IN_PROGRESS', deadlineAt: string, serverTime: string }
     | { status: 'SUBMITTED' | 'EXPIRED', participantName: string, score: number | null, maxScore: number | null, percentage: number | null }
@@ -21,6 +25,10 @@ const { data: attempt, error: attemptError, status: attemptStatus } = await useA
   `exam-result-attempt-${code.value}`,
   () => requestFetch<AttemptState>(`/api/exam/${encodeURIComponent(code.value)}/attempt`),
 )
+const { data: currentUser } = await useAsyncData<CurrentUser | null>(
+  `exam-result-user-${code.value}`,
+  () => requestFetch<CurrentUser>('/api/auth/me').catch(() => null),
+)
 
 const isLoading = computed(() => examStatus.value === 'pending' || attemptStatus.value === 'pending')
 const hasError = computed(() => Boolean(examError.value || attemptError.value))
@@ -34,6 +42,7 @@ const percentageText = computed(() => {
   if (percentage === null || percentage === undefined) return '0%'
   return `${Math.round(percentage * 100) / 100}%`
 })
+const returnPath = computed(() => currentUser.value?.role === 'STUDENT' ? '/student' : '/')
 
 if (getErrorStatus(examError.value) === 404) {
   await navigateTo('/')
@@ -111,6 +120,14 @@ useHead(() => ({ title: exam.value ? `${exam.value.title} - Hasil ujian` : 'Hasi
         >
           Jawaban kamu telah dikirim dan dinilai.
         </p>
+        <UButton
+          :to="returnPath"
+          variant="outline"
+          color="neutral"
+          class="mt-8 w-full justify-center"
+        >
+          Kembali ke beranda
+        </UButton>
       </UCard>
     </div>
   </main>

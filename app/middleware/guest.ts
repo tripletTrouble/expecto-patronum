@@ -7,7 +7,7 @@ type AuthError = {
 export default defineNuxtRouteMiddleware(async () => {
   try {
     const user = await useRequestFetch()<{ role: Role }>('/api/auth/me')
-    const dashboard = user.role === 'ADMIN' ? '/admin' : user.role === 'TEACHER' ? '/teacher' : '/'
+    const dashboard = user.role === 'ADMIN' ? '/admin' : user.role === 'TEACHER' ? '/teacher' : '/student'
 
     return navigateTo(dashboard)
   }

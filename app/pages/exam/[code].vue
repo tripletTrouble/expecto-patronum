@@ -24,7 +24,7 @@ const route = useRoute()
 const code = computed(() => String(route.params.code ?? ''))
 const isExamLandingPage = computed(() => route.path === `/exam/${encodeURIComponent(code.value)}`)
 const requestFetch = useRequestFetch()
-const guestForm = reactive<GuestAttemptBody>({ name: '', identifier: '' })
+const guestForm = reactive<GuestAttemptBody>({ name: '', className: '', number: '' })
 const formError = ref('')
 const isStarting = ref(false)
 
@@ -55,7 +55,8 @@ const guestNameError = computed(() => {
   if (guestForm.name.trim().length > 100) return 'Nama terlalu panjang.'
   return ''
 })
-const guestIdentifierError = computed(() => (guestForm.identifier ?? '').trim().length > 100 ? 'Identitas terlalu panjang.' : '')
+const guestClassError = computed(() => (guestForm.className ?? '').trim().length > 50 ? 'Kelas terlalu panjang.' : '')
+const guestNumberError = computed(() => (guestForm.number ?? '').trim().length > 50 ? 'Nomor terlalu panjang.' : '')
 const finishedAttempt = computed(() => attempt.value?.status === 'SUBMITTED' || attempt.value?.status === 'EXPIRED' ? attempt.value : null)
 
 if (getErrorStatus(examError.value) === 404) {
@@ -75,7 +76,7 @@ function apiErrorMessage(error: unknown) {
 async function startExam() {
   formError.value = ''
   const body = usesGuestForm.value
-    ? { name: guestForm.name, identifier: guestForm.identifier }
+    ? { name: guestForm.name, className: guestForm.className, number: guestForm.number }
     : undefined
 
   if (usesGuestForm.value) {
@@ -106,6 +107,7 @@ async function continueExam() {
 </script>
 
 <template>
+  <!-- eslint-disable vue/no-multiple-template-root -->
   <main
     v-if="isExamLandingPage"
     class="min-h-dvh bg-[#0d0b2b] px-5 py-8 text-white sm:px-8 sm:py-12"
@@ -252,14 +254,14 @@ async function continueExam() {
             </div>
             <div>
               <label
-                for="guest-identifier"
+                for="guest-class"
                 class="mb-2 block text-sm font-medium"
-              >Kelas atau nomor peserta <span class="text-indigo-100/60">(opsional)</span></label>
+              >Kelas <span class="text-indigo-100/60">(opsional)</span></label>
               <UInput
-                id="guest-identifier"
-                v-model="guestForm.identifier"
-                name="identifier"
-                maxlength="100"
+                id="guest-class"
+                v-model="guestForm.className"
+                name="className"
+                maxlength="50"
                 class="w-full"
                 size="lg"
               />
@@ -267,7 +269,27 @@ async function continueExam() {
                 class="mt-1 min-h-5 text-sm text-red-200"
                 aria-live="polite"
               >
-                {{ guestIdentifierError }}
+                {{ guestClassError }}
+              </p>
+            </div>
+            <div>
+              <label
+                for="guest-number"
+                class="mb-2 block text-sm font-medium"
+              >Nomor peserta <span class="text-indigo-100/60">(opsional)</span></label>
+              <UInput
+                id="guest-number"
+                v-model="guestForm.number"
+                name="number"
+                maxlength="50"
+                class="w-full"
+                size="lg"
+              />
+              <p
+                class="mt-1 min-h-5 text-sm text-red-200"
+                aria-live="polite"
+              >
+                {{ guestNumberError }}
               </p>
             </div>
             <UAlert

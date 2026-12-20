@@ -106,7 +106,7 @@ async function submitRegistration() {
     })
 
     const redirect = typeof route.query.redirect === 'string' ? safeRedirect(route.query.redirect) : undefined
-    await navigateTo(redirect ?? '/')
+    await navigateTo(redirect ?? '/student')
   }
   catch (error: unknown) {
     if (error && typeof error === 'object' && 'data' in error) {

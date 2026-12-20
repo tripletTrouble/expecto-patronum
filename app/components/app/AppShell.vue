@@ -25,9 +25,15 @@ const navigationItems: Array<
     roles: ['TEACHER'],
   },
   {
-    label: 'Beranda',
-    icon: 'i-lucide-house',
-    to: '/',
+    label: 'Dashboard',
+    icon: 'i-lucide-layout-dashboard',
+    to: '/student',
+    roles: ['STUDENT'],
+  },
+  {
+    label: 'Ujian',
+    icon: 'i-lucide-clipboard-list',
+    to: '/student/exams',
     roles: ['STUDENT'],
   },
   {
@@ -51,7 +57,7 @@ const navigationItems: Array<
 ]
 
 function isNavigationItemActive(to: string) {
-  const exactOnlyRoutes = ['/', '/admin', '/teacher']
+  const exactOnlyRoutes = ['/', '/admin', '/teacher', '/student']
   return (
     route.path === to
     || (!exactOnlyRoutes.includes(to) && route.path.startsWith(`${to}/`))
@@ -82,6 +88,8 @@ const pageTitles: Record<string, string> = {
   '/': 'Beranda',
   '/admin': 'Dashboard admin',
   '/teacher': 'Dashboard guru',
+  '/student': 'Dashboard siswa',
+  '/student/exams': 'Ujian siswa',
   '/admin/teachers': 'Persetujuan guru',
   '/teacher/questions': 'Workspace',
   '/teacher/questions/new': 'Buat soal',

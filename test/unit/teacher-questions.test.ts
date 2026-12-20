@@ -41,8 +41,8 @@ describe('teacher questions', () => {
   it.each([
     ['SINGLE', [{ isCorrect: false }, { isCorrect: true }], 1],
     ['MULTIPLE', [{ isCorrect: true }, { isCorrect: true }, { isCorrect: false }], 2],
-    ['TRUE_FALSE', [{ isCorrect: true }, { isCorrect: false }, { isCorrect: true }], 3],
-    ['MATCHING', [{ side: 'LEFT' }, { side: 'RIGHT' }, { side: 'LEFT' }, { side: 'RIGHT' }], 2],
+    ['TRUE_FALSE', [{ isCorrect: true }, { isCorrect: false }, { isCorrect: true }], 1],
+    ['MATCHING', [{ side: 'LEFT' }, { side: 'RIGHT' }, { side: 'LEFT' }, { side: 'RIGHT' }], 1],
   ])('computes server-derived points for %s questions', (type, options, points) => {
     expect(computePoints({ type, options } as never)).toBe(points)
   })

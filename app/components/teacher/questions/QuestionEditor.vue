@@ -63,8 +63,8 @@ const editingOptionDialogTitle = computed(() => {
 const questionTypeItems = [
   { label: 'Pilihan ganda', value: 'SINGLE', description: 'Satu jawaban benar' },
   { label: 'Pilihan ganda complex', value: 'MULTIPLE', description: 'Beberapa jawaban benar' },
-  { label: 'Mencocokkan', value: 'MATCHING', description: 'Pasangkan item kiri dan kanan' },
-  { label: 'Benar atau Salah', value: 'TRUE_FALSE', description: 'Nilai setiap pernyataan' },
+  { label: 'Mencocokkan', value: 'MATCHING', description: 'Dapatkan 1 poin jika semua pasangan benar' },
+  { label: 'Benar atau Salah', value: 'TRUE_FALSE', description: 'Dapatkan 1 poin jika semua pernyataan benar' },
 ]
 
 function setForm(value: QuestionForm) {
@@ -287,7 +287,7 @@ function submit() {
           class="text-sm font-medium text-cyan-200"
           aria-live="polite"
         >
-          Skor maksimal: {{ form.type === 'MATCHING' ? matchingPairs.length : form.options.length }}
+          Skor maksimal: 1
         </p>
         <p
           v-if="errors.options"
