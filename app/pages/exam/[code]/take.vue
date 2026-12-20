@@ -319,28 +319,30 @@ async function retry() {
             />
 
             <nav
-              class="mt-6 flex items-center justify-between gap-3 border-t border-white/10 pt-4"
+              class="mt-6 grid grid-cols-3 gap-2 border-t border-white/10 pt-4 md:grid-cols-2"
               aria-label="Navigasi soal"
             >
               <UButton
+                class="w-full min-w-0 justify-center"
                 variant="outline"
                 color="neutral"
                 :disabled="currentIndex === 0"
                 @click="previousQuestion"
               >
-                Sebelumnya
+                <span class="block truncate">Sebelumnya</span>
               </UButton>
               <UButton
-                class="md:hidden"
+                class="w-full min-w-0 justify-center md:hidden"
                 variant="soft"
                 @click="isQuestionPanelOpen = true"
               >
-                Daftar soal
+                <span class="block truncate">Daftar soal</span>
               </UButton>
               <UButton
+                class="w-full min-w-0 justify-center"
                 @click="nextQuestion"
               >
-                {{ currentIndex === questions.length - 1 ? 'Kirim jawaban' : 'Berikutnya' }}
+                <span class="block truncate">{{ currentIndex === questions.length - 1 ? 'Kirim jawaban' : 'Berikutnya' }}</span>
               </UButton>
             </nav>
           </section>
