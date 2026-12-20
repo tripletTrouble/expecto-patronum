@@ -276,6 +276,31 @@ body.dashboard-page {
   list-style: decimal;
 }
 
+.rich-text-editor__prose table,
+.rich-text-rendered table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.rich-text-editor__prose th,
+.rich-text-editor__prose td,
+.rich-text-rendered th,
+.rich-text-rendered td {
+  min-width: 4rem;
+  padding: 0.5rem;
+  border: 1px solid rgb(148 163 184 / 0.55);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.rich-text-editor__prose th,
+.rich-text-rendered th {
+  background: rgb(99 102 241 / 0.2);
+  font-weight: 700;
+}
+
 .rich-text-editor__prose sub,
 .rich-text-editor__prose sup,
 .rich-text-rendered sub,

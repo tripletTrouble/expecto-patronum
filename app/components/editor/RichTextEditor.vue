@@ -88,6 +88,72 @@
         >
           1.
         </button>
+        <button
+          type="button"
+          class="rich-text-editor__button"
+          title="Sisipkan tabel"
+          aria-label="Sisipkan tabel"
+          :disabled="disabled"
+          @click="editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()"
+        >
+          ▦
+        </button>
+        <template v-if="editor.isActive('table')">
+          <span
+            class="rich-text-editor__separator"
+            aria-hidden="true"
+          />
+          <button
+            type="button"
+            class="rich-text-editor__button"
+            title="Tambah baris"
+            aria-label="Tambah baris"
+            :disabled="disabled"
+            @click="editor.chain().focus().addRowAfter().run()"
+          >
+            <span aria-hidden="true">＋↕</span>
+          </button>
+          <button
+            type="button"
+            class="rich-text-editor__button"
+            title="Hapus baris"
+            aria-label="Hapus baris"
+            :disabled="disabled"
+            @click="editor.chain().focus().deleteRow().run()"
+          >
+            <span aria-hidden="true">－↕</span>
+          </button>
+          <button
+            type="button"
+            class="rich-text-editor__button"
+            title="Tambah kolom"
+            aria-label="Tambah kolom"
+            :disabled="disabled"
+            @click="editor.chain().focus().addColumnAfter().run()"
+          >
+            <span aria-hidden="true">＋↔</span>
+          </button>
+          <button
+            type="button"
+            class="rich-text-editor__button"
+            title="Hapus kolom"
+            aria-label="Hapus kolom"
+            :disabled="disabled"
+            @click="editor.chain().focus().deleteColumn().run()"
+          >
+            <span aria-hidden="true">－↔</span>
+          </button>
+          <button
+            type="button"
+            class="rich-text-editor__button"
+            title="Hapus tabel"
+            aria-label="Hapus tabel"
+            :disabled="disabled"
+            @click="editor.chain().focus().deleteTable().run()"
+          >
+            <span aria-hidden="true">⌫</span>
+          </button>
+        </template>
       </div>
       <p
         v-if="isUploading"
@@ -129,22 +195,27 @@ import Superscript from '@tiptap/extension-superscript'
 import BulletList from '@tiptap/extension-bullet-list'
 import OrderedList from '@tiptap/extension-ordered-list'
 import ListItem from '@tiptap/extension-list-item'
+import { TableKit } from '@tiptap/extension-table'
 import { computed, ref, watch } from 'vue'
 
 import { UploadedImage } from './image-extension'
 import { MathFormula } from './math-extension'
 import MathFormulaDialog from './MathFormulaDialog.vue'
 import { uploadImage, type ImageUploadState } from './image-upload'
-import { sanitizeEditorContent, sanitizePastedContent } from './rich-text-editor-utils'
+import { editorContentNeedsSync, sanitizeEditorContent, sanitizePastedContent } from './rich-text-editor-utils'
 
 const props = withDefaults(defineProps<{
   modelValue?: string
   placeholder?: string
   disabled?: boolean
+  mode?: 'body' | 'option'
+  editorLabel?: string
 }>(), {
   modelValue: '',
   placeholder: 'Tulis pertanyaan...',
   disabled: false,
+  mode: 'body',
+  editorLabel: 'Isi pertanyaan',
 })
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
@@ -180,7 +251,7 @@ function selectImage(event: Event) {
 
 const editor = useEditor({
 
-  content: sanitizeEditorContent(props.modelValue, 'body'),
+  content: sanitizeEditorContent(props.modelValue, props.mode),
   editable: !props.disabled,
   extensions: [
     Document,
@@ -194,6 +265,7 @@ const editor = useEditor({
     BulletList,
     OrderedList,
     ListItem,
+    TableKit.configure({ table: { resizable: false } }),
     UploadedImage,
     MathFormula,
   ],
@@ -202,10 +274,10 @@ const editor = useEditor({
       'class': 'rich-text-editor__prose',
       'role': 'textbox',
       'aria-multiline': 'true',
-      'aria-label': 'Isi pertanyaan',
+      'aria-label': props.editorLabel,
       'data-placeholder': props.placeholder,
     },
-    transformPastedHTML: html => sanitizePastedContent(html, 'body'),
+    transformPastedHTML: html => sanitizePastedContent(html, props.mode),
     handlePaste: (_view, event) => {
       const file = [...(event.clipboardData?.files ?? [])].find(candidate => candidate.type.startsWith('image/'))
       if (!file) return false
@@ -222,7 +294,7 @@ const editor = useEditor({
     },
   },
   onUpdate: ({ editor: currentEditor }) => {
-    emit('update:modelValue', sanitizeEditorContent(currentEditor.getHTML(), 'body'))
+    emit('update:modelValue', sanitizeEditorContent(currentEditor.getHTML(), props.mode))
   },
 })
 
@@ -230,8 +302,9 @@ watch(() => props.modelValue, (value) => {
   const currentEditor = editor.value
   if (!currentEditor) return
 
-  const content = sanitizeEditorContent(value, 'body')
-  if (content !== currentEditor.getHTML()) currentEditor.commands.setContent(content, { emitUpdate: false })
+  if (editorContentNeedsSync(currentEditor.getHTML(), value, props.mode)) {
+    currentEditor.commands.setContent(sanitizeEditorContent(value, props.mode), { emitUpdate: false })
+  }
 })
 
 const inlineTools = computed(() => editor.value

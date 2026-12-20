@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  editorContentNeedsSync,
   sanitizeEditorContent,
   sanitizePastedContent,
 } from '../../app/components/editor/rich-text-editor-utils'
@@ -29,6 +30,35 @@ describe('rich text editor sanitization', () => {
     expect(result).not.toMatch(/img|href|tautan/i)
   })
 
+  it('keeps safe table markup in the full editor', () => {
+    const result = sanitizeEditorContent(
+      '<table><thead><tr><th colspan="2">Header</th></tr></thead><tbody><tr><td>Left</td><td>Right</td></tr></tbody></table>',
+      'body',
+    )
+
+    expect(result).toContain('<table>')
+    expect(result).toContain('<th colspan="2">Header</th>')
+    expect(result).toContain('<td>Left</td>')
+  })
+
+  it('keeps safe table markup in option content', () => {
+    const result = sanitizeEditorContent(
+      '<table><thead><tr><th colspan="2">Header</th></tr></thead><tbody><tr><td>Left</td><td>Right</td></tr></tbody></table>',
+      'option',
+    )
+
+    expect(result).toContain('<table>')
+    expect(result).toContain('<th colspan="2">Header</th>')
+    expect(result).toContain('<td>Right</td>')
+  })
+
+  it('does not reset the editor when only unsanitized table attributes differ', () => {
+    const currentEditorHtml = '<table style="min-width: 300px"><colgroup><col style="min-width: 100px"><col style="min-width: 100px"></colgroup><tbody><tr><th><p>A</p></th><th><p>B</p></th></tr></tbody></table>'
+    const modelValue = sanitizeEditorContent(currentEditorHtml, 'body')
+
+    expect(editorContentNeedsSync(currentEditorHtml, modelValue, 'body')).toBe(false)
+  })
+
   it('keeps only inline formatting for the compact editor', () => {
     const result = sanitizeEditorContent('<p><strong>A</strong></p><ul><li>B</li></ul><div>C</div>', 'option')
 
@@ -43,7 +73,9 @@ describe('rich text editor sanitization', () => {
     )
 
     expect(result).toContain('<p><strong>A</strong>B</p>')
-    expect(result).not.toMatch(/class|style|table|script|alert/i)
+    expect(result).toContain('<table>')
+    expect(result).toContain('<td>C</td>')
+    expect(result).not.toMatch(/class|style|script|alert/i)
   })
 
   it('canonicalizes paragraph-backed compact documents for model comparisons', () => {

@@ -37,13 +37,7 @@ const navigationItems: Array<
     roles: ["ADMIN"],
   },
   {
-    label: "Kategori",
-    icon: "i-lucide-folders",
-    to: "/teacher/categories",
-    roles: ["TEACHER"],
-  },
-  {
-    label: "Bank soal",
+    label: "Workspace",
     icon: "i-lucide-file-question",
     to: "/teacher/questions",
     roles: ["TEACHER"],
@@ -56,6 +50,14 @@ const navigationItems: Array<
   },
 ];
 
+function isNavigationItemActive(to: string) {
+  const exactOnlyRoutes = ["/", "/admin", "/teacher"];
+  return (
+    route.path === to ||
+    (!exactOnlyRoutes.includes(to) && route.path.startsWith(`${to}/`))
+  );
+}
+
 const navigation = computed<NavigationMenuItem[][]>(() => [
   [
     ...navigationItems
@@ -66,9 +68,10 @@ const navigation = computed<NavigationMenuItem[][]>(() => [
       )
       .map((item) => ({
         ...item,
-        active: typeof item.to === "string" && route.path === item.to,
+        active:
+          typeof item.to === "string" && isNavigationItemActive(item.to),
         class:
-          typeof item.to === "string" && route.path === item.to
+          typeof item.to === "string" && isNavigationItemActive(item.to)
             ? "text-primary before:bg-primary/10"
             : undefined,
       })),
@@ -80,8 +83,7 @@ const pageTitles: Record<string, string> = {
   "/admin": "Dashboard admin",
   "/teacher": "Dashboard guru",
   "/admin/teachers": "Persetujuan guru",
-  "/teacher/categories": "Kategori",
-  "/teacher/questions": "Bank soal",
+  "/teacher/questions": "Workspace",
   "/teacher/questions/new": "Buat soal",
   "/teacher/exams": "Ujian",
 };

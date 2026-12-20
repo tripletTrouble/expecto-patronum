@@ -18,10 +18,21 @@ export const BODY_ALLOWED_TAGS = [
   'ul',
   'ol',
   'li',
+  'table',
+  'colgroup',
+  'col',
+  'thead',
+  'tbody',
+  'tfoot',
+  'tr',
+  'th',
+  'td',
   'span',
 ] as const
 
 export const INLINE_ALLOWED_TAGS = ['strong', 'b', 'em', 'i', 'u', 'sub', 'sup', 'span'] as const
+const TABLE_ALLOWED_TAGS = ['table', 'colgroup', 'col', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td'] as const
+export const OPTION_ALLOWED_TAGS = [...INLINE_ALLOWED_TAGS, ...TABLE_ALLOWED_TAGS] as const
 export const MEDIA_KEY_PATTERN = /^[A-Za-z0-9_-]{32}\.webp$/
 
 export function isValidMediaKey(key: string) {
@@ -66,6 +77,8 @@ function sanitizeContent(html: string, allowedTags: readonly string[], mediaPubl
     allowedTags: ['div', ...(imageAllowed ? ['img'] : []), ...allowedTags],
     allowedAttributes: {
       ...(imageAllowed ? { img: ['src', 'alt', 'width', 'height'] } : {}),
+      th: ['colspan', 'rowspan', 'colwidth'],
+      td: ['colspan', 'rowspan', 'colwidth'],
       span: ['data-type', 'data-latex'],
     },
     // The source is still restricted to the configured media prefix below.
@@ -148,7 +161,7 @@ function getDefaultMediaPublicUrlPrefix() {
 
 export function createSanitizer(config: SanitizerConfig = {}) {
   const bodyAllowedTags = [...(config.bodyAllowedTags ?? BODY_ALLOWED_TAGS)]
-  const optionAllowedTags = [...(config.optionAllowedTags ?? INLINE_ALLOWED_TAGS)]
+  const optionAllowedTags = [...(config.optionAllowedTags ?? OPTION_ALLOWED_TAGS)]
   const mediaPublicUrlPrefix = config.mediaPublicUrlPrefix ?? getDefaultMediaPublicUrlPrefix()
 
   return {

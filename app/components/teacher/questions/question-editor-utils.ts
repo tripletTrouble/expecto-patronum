@@ -41,6 +41,23 @@ export function isEditableQuestionType(type: string): type is EditableQuestionTy
   return type === 'SINGLE' || type === 'MULTIPLE' || type === 'MATCHING' || type === 'TRUE_FALSE'
 }
 
+export function questionEditorTitle(categoryPath: string[]) {
+  const path = categoryPath.filter(Boolean).join(' - ')
+  return path ? `Buat soal di ${path}` : 'Buat soal'
+}
+
+export function questionEditTitle(categoryPath: string[]) {
+  const path = categoryPath.filter(Boolean).join(' - ')
+  return path ? `Ubah soal di ${path}` : 'Ubah soal'
+}
+
+export function optionEditorTitle(type: EditableQuestionType, index: number, side?: 'LEFT' | 'RIGHT') {
+  const position = index + 1
+  if (type === 'TRUE_FALSE') return `Edit pernyataan ${position}`
+  if (type === 'MATCHING' && side) return `Edit ${side === 'LEFT' ? 'kiri' : 'kanan'} ${Math.ceil(position / 2)}`
+  return `Edit opsi ${position}`
+}
+
 export function createEmptyQuestion(type: EditableQuestionType = 'SINGLE', categoryId = ''): QuestionForm {
   const options = type === 'MATCHING'
     ? Array.from({ length: DEFAULT_OPTION_COUNT }, (_, index) => [

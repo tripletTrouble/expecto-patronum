@@ -73,6 +73,7 @@ describe.skipIf(!enabled)('M2 API integration', () => {
     mediaDirectory = await mkdtemp(join(tmpdir(), 'expecto-m2-media-'))
     vi.stubEnv('STORAGE_DRIVER', 'local')
     vi.stubEnv('MEDIA_DIRECTORY', mediaDirectory)
+    vi.stubEnv('MEDIA_PUBLIC_URL_PREFIX', '/api/media/')
     vi.stubGlobal('defineEventHandler', (handler: unknown) => handler)
     vi.stubGlobal('createError', (error: unknown) => error)
     vi.stubGlobal('getRouterParam', getRouterParam)
@@ -83,6 +84,7 @@ describe.skipIf(!enabled)('M2 API integration', () => {
     vi.clearAllMocks()
     vi.stubEnv('STORAGE_DRIVER', 'local')
     vi.stubEnv('MEDIA_DIRECTORY', mediaDirectory)
+    vi.stubEnv('MEDIA_PUBLIC_URL_PREFIX', '/api/media/')
     getQuery.mockReturnValue({})
     enforceRateLimit.mockResolvedValue(undefined)
   })
@@ -108,6 +110,32 @@ describe.skipIf(!enabled)('M2 API integration', () => {
     const second = await createHandler({} as never) as { id: string }
     createdIds.category.push(second.id)
     expect(second.id).not.toBe(first.id)
+  })
+
+  it('creates and lists a nested category through the API', async () => {
+    requireRole.mockResolvedValue({ id: teacherOne.id, role: 'TEACHER', status: 'APPROVED' })
+    const createCategory = (await import('../../server/api/teacher/categories/index.post')).default
+    readBody.mockResolvedValue({ name: 'Matematika Nested' })
+    const root = await createCategory({} as never) as { id: string, parentId: string | null }
+    createdIds.category.push(root.id)
+    expect(root.parentId).toBeNull()
+
+    readBody.mockResolvedValue({ name: 'Aljabar Nested', parentId: root.id })
+    const child = await createCategory({} as never) as { id: string, parentId: string | null }
+    createdIds.category.push(child.id)
+    expect(child.parentId).toBe(root.id)
+
+    const listCategory = (await import('../../server/api/teacher/categories/index.get')).default
+    const result = await listCategory({} as never) as { data: Array<{ id: string, parentId: string | null }> }
+    expect(result.data).toContainEqual(expect.objectContaining({ id: child.id, parentId: root.id }))
+
+    getRouterParam.mockReturnValue(child.id)
+    const deleteCategory = (await import('../../server/api/teacher/categories/[id].delete')).default
+    await deleteCategory({} as never)
+    createdIds.category.splice(createdIds.category.indexOf(child.id), 1)
+    getRouterParam.mockReturnValue(root.id)
+    await deleteCategory({} as never)
+    createdIds.category.splice(createdIds.category.indexOf(root.id), 1)
   })
 
   it('updates sanitized derived fields, isolates ownership, and hides a soft-deleted question through the API', async () => {
