@@ -22,6 +22,7 @@ type AttemptState
 
 const route = useRoute()
 const code = computed(() => String(route.params.code ?? ''))
+const isExamLandingPage = computed(() => route.path === `/exam/${encodeURIComponent(code.value)}`)
 const requestFetch = useRequestFetch()
 const guestForm = reactive<GuestAttemptBody>({ name: '', identifier: '' })
 const formError = ref('')
@@ -105,7 +106,10 @@ async function continueExam() {
 </script>
 
 <template>
-  <main class="min-h-dvh bg-[#0d0b2b] px-5 py-8 text-white sm:px-8 sm:py-12">
+  <main
+    v-if="isExamLandingPage"
+    class="min-h-dvh bg-[#0d0b2b] px-5 py-8 text-white sm:px-8 sm:py-12"
+  >
     <div class="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-2xl items-center">
       <UCard
         v-if="exam"
@@ -340,4 +344,5 @@ async function continueExam() {
       </UCard>
     </div>
   </main>
+  <NuxtPage />
 </template>
