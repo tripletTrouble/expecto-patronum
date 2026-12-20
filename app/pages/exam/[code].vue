@@ -110,15 +110,15 @@ async function continueExam() {
   <!-- eslint-disable vue/no-multiple-template-root -->
   <main
     v-if="isExamLandingPage"
-    class="min-h-dvh bg-[#0d0b2b] px-5 py-8 text-white sm:px-8 sm:py-12"
+    class="app-shell exam-shell min-h-dvh bg-[var(--app-shell-bg)] px-5 py-8 text-[var(--app-shell-text)] sm:px-8 sm:py-12"
   >
     <div class="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-2xl items-center">
       <UCard
         v-if="exam"
-        class="w-full border-white/10 bg-white/8 ring-1 ring-white/10"
+        class="w-full border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] ring-1 ring-[var(--app-shell-border)]"
         :ui="{ body: 'p-6 sm:p-10' }"
       >
-        <p class="text-sm font-semibold uppercase tracking-[.14em] text-cyan-300">
+        <p class="text-sm font-semibold uppercase tracking-[.14em] text-primary">
           Informasi ujian
         </p>
         <h1 class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
@@ -126,28 +126,28 @@ async function continueExam() {
         </h1>
         <p
           v-if="exam.description"
-          class="mt-4 whitespace-pre-wrap leading-7 text-indigo-100/75"
+          class="mt-4 whitespace-pre-wrap leading-7 text-[var(--app-shell-muted)]"
         >
           {{ exam.description }}
         </p>
 
         <dl class="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div class="rounded-xl bg-white/6 p-4">
-            <dt class="text-sm text-indigo-100/60">
+          <div class="rounded-xl bg-[var(--app-shell-bg)] p-4">
+            <dt class="text-sm text-[var(--app-shell-muted)]">
               Durasi
             </dt><dd class="mt-1 font-semibold">
               {{ exam.duration }} menit
             </dd>
           </div>
-          <div class="rounded-xl bg-white/6 p-4">
-            <dt class="text-sm text-indigo-100/60">
+          <div class="rounded-xl bg-[var(--app-shell-bg)] p-4">
+            <dt class="text-sm text-[var(--app-shell-muted)]">
               Jumlah soal
             </dt><dd class="mt-1 font-semibold">
               {{ exam.questionCount }} soal
             </dd>
           </div>
-          <div class="rounded-xl bg-white/6 p-4">
-            <dt class="text-sm text-indigo-100/60">
+          <div class="rounded-xl bg-[var(--app-shell-bg)] p-4">
+            <dt class="text-sm text-[var(--app-shell-muted)]">
               Akses
             </dt><dd class="mt-1 font-semibold">
               {{ accessLabels[exam.access] }}
@@ -155,7 +155,7 @@ async function continueExam() {
           </div>
         </dl>
 
-        <div class="mt-8 rounded-xl bg-cyan-300/10 p-4 text-sm leading-6 text-cyan-50">
+        <div class="mt-8 rounded-xl border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-4 text-sm leading-6 text-[var(--app-shell-text)]">
           Timer dimulai segera setelah ujian dimulai dan tidak dapat dijeda.
         </div>
 
@@ -167,7 +167,7 @@ async function continueExam() {
           <h2 class="text-xl font-semibold">
             Ujian sudah selesai
           </h2>
-          <p class="text-indigo-100/75">
+          <p class="text-[var(--app-shell-muted)]">
             Nilai kamu: <strong>{{ finishedAttempt.score ?? 0 }} / {{ finishedAttempt.maxScore ?? 0 }}</strong>
             <span v-if="finishedAttempt.percentage !== null"> ({{ finishedAttempt.percentage }}%)</span>
           </p>
@@ -177,7 +177,7 @@ async function continueExam() {
           v-else-if="attempt?.status === 'IN_PROGRESS'"
           class="mt-8 space-y-4"
         >
-          <p class="text-indigo-100/75">
+          <p class="text-[var(--app-shell-muted)]">
             Kamu memiliki ujian yang sedang berlangsung.
           </p>
           <UButton
@@ -201,7 +201,7 @@ async function continueExam() {
 
         <template v-else-if="exam.access === 'ACCOUNT_ONLY' && !isStudent">
           <div class="mt-8 space-y-4">
-            <p class="text-indigo-100/75">
+            <p class="text-[var(--app-shell-muted)]">
               Ujian ini hanya dapat diikuti oleh akun siswa.
             </p>
             <div class="grid gap-3 sm:grid-cols-2">
@@ -256,7 +256,7 @@ async function continueExam() {
               <label
                 for="guest-class"
                 class="mb-2 block text-sm font-medium"
-              >Kelas <span class="text-indigo-100/60">(opsional)</span></label>
+              >Kelas <span class="text-[var(--app-shell-muted)]">(opsional)</span></label>
               <UInput
                 id="guest-class"
                 v-model="guestForm.className"
@@ -276,7 +276,7 @@ async function continueExam() {
               <label
                 for="guest-number"
                 class="mb-2 block text-sm font-medium"
-              >Nomor peserta <span class="text-indigo-100/60">(opsional)</span></label>
+              >Nomor peserta <span class="text-[var(--app-shell-muted)]">(opsional)</span></label>
               <UInput
                 id="guest-number"
                 v-model="guestForm.number"
@@ -341,18 +341,18 @@ async function continueExam() {
 
       <UCard
         v-else
-        class="w-full border-white/10 bg-white/8 text-center ring-1 ring-white/10"
+        class="w-full border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] text-center ring-1 ring-[var(--app-shell-border)]"
         :ui="{ body: 'p-8 sm:p-12' }"
       >
         <UIcon
           name="i-lucide-search-x"
-          class="mx-auto size-12 text-cyan-300"
+          class="mx-auto size-12 text-primary"
           aria-hidden="true"
         />
         <h1 class="mt-5 text-2xl font-semibold">
           Ujian tidak ditemukan
         </h1>
-        <p class="mt-3 text-indigo-100/70">
+        <p class="mt-3 text-[var(--app-shell-muted)]">
           Kode ujian tidak valid atau ujian tersebut sudah tidak dipublikasikan.
         </p>
         <UButton

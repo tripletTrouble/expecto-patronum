@@ -57,7 +57,7 @@ function answerLabel(option: PreviewOption) {
 <!-- The shared sanitizer runs immediately before each rich-text HTML injection. -->
 <!-- eslint-disable vue/no-v-html -->
 <template>
-  <article class="question-preview space-y-5">
+  <article class="app-shell question-preview space-y-5">
     <div
       class="question-preview__body rich-text-rendered"
       v-html="sanitizedBody"
@@ -67,7 +67,7 @@ function answerLabel(option: PreviewOption) {
       v-if="question.type === 'MATCHING'"
       class="space-y-3"
     >
-      <h2 class="text-sm font-medium text-indigo-200">
+      <h2 class="text-sm font-medium text-[var(--app-shell-muted)]">
         Pasangkan jawaban
       </h2>
       <div
@@ -77,7 +77,7 @@ function answerLabel(option: PreviewOption) {
         <div
           v-for="pair in matchingPairs"
           :key="pair.left.matchKey ?? pair.index"
-          class="question-preview__matching-row rounded-xl border border-white/15 bg-white/5 p-3"
+          class="question-preview__matching-row rounded-xl border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-3"
         >
           <div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center">
             <div
@@ -85,7 +85,7 @@ function answerLabel(option: PreviewOption) {
               v-html="pair.left.text"
             />
             <span
-              class="hidden text-indigo-200 sm:block"
+              class="hidden text-[var(--app-shell-muted)] sm:block"
               aria-hidden="true"
             >→</span>
             <div
@@ -104,13 +104,13 @@ function answerLabel(option: PreviewOption) {
         class="grid gap-4 sm:grid-cols-2"
       >
         <div class="space-y-2">
-          <h3 class="text-xs font-medium uppercase tracking-wide text-indigo-200">
+          <h3 class="text-xs font-medium uppercase tracking-wide text-[var(--app-shell-muted)]">
             Kolom kiri
           </h3>
           <div
             v-for="(option, index) in matchingLeftOptions"
             :key="`left-${index}`"
-            class="question-preview__matching-row rounded-xl border border-white/15 bg-white/5 p-3"
+            class="question-preview__matching-row rounded-xl border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-3"
           >
             <div
               class="rich-text-rendered"
@@ -119,13 +119,13 @@ function answerLabel(option: PreviewOption) {
           </div>
         </div>
         <div class="space-y-2">
-          <h3 class="text-xs font-medium uppercase tracking-wide text-indigo-200">
+          <h3 class="text-xs font-medium uppercase tracking-wide text-[var(--app-shell-muted)]">
             Kolom kanan
           </h3>
           <div
             v-for="(option, index) in matchingRightOptions"
             :key="`right-${index}`"
-            class="question-preview__matching-row rounded-xl border border-white/15 bg-white/5 p-3"
+            class="question-preview__matching-row rounded-xl border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-3"
           >
             <div
               class="rich-text-rendered"
@@ -140,14 +140,14 @@ function answerLabel(option: PreviewOption) {
       v-else
       class="space-y-3"
     >
-      <h2 class="text-sm font-medium text-indigo-200">
+      <h2 class="text-sm font-medium text-[var(--app-shell-muted)]">
         {{ question.type === 'TRUE_FALSE' ? 'Pernyataan' : 'Pilihan jawaban' }}
       </h2>
       <ol class="question-preview__options space-y-2">
         <li
           v-for="(option, index) in sanitizedOptions"
           :key="optionKey(option, index)"
-          class="question-preview__option rounded-xl border border-white/15 bg-white/5 p-3"
+          class="question-preview__option rounded-xl border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-3"
           :class="{ 'question-preview__option--correct': teacherMode && option.isCorrect }"
         >
           <div class="flex items-start gap-3">
@@ -174,12 +174,12 @@ function answerLabel(option: PreviewOption) {
 
     <div
       v-if="teacherMode && sanitizedExplanation"
-      class="question-preview__explanation rounded-xl border border-cyan-300/20 bg-cyan-300/10 p-3"
+      class="question-preview__explanation rounded-xl border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-3"
     >
-      <h2 class="text-sm font-medium text-cyan-200">
+      <h2 class="text-sm font-medium text-primary">
         Penjelasan
       </h2>
-      <p class="mt-1 whitespace-pre-wrap text-sm text-indigo-100">
+      <p class="mt-1 whitespace-pre-wrap text-sm text-[var(--app-shell-text)]">
         {{ sanitizedExplanation }}
       </p>
     </div>

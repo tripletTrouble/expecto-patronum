@@ -466,7 +466,7 @@ await loadWorkspace()
 <!-- eslint-disable vue/no-v-html -->
 <template>
   <section
-    class="min-h-full"
+    class="app-shell min-h-full"
     :aria-busy="isMutationInProgress"
   >
     <div
@@ -493,7 +493,7 @@ await loadWorkspace()
           <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">
             Workspace
           </h1>
-          <p class="mt-2 text-sm text-indigo-200">
+          <p class="mt-2 text-sm text-[var(--app-shell-muted)]">
             Kelola kategori dan pertanyaan dalam satu tempat.
           </p>
         </div>
@@ -516,19 +516,19 @@ await loadWorkspace()
 
       <section
         aria-labelledby="structure-heading"
-        class="rounded-2xl border border-indigo-300/25 bg-slate-950/30 p-4 sm:p-5"
+        class="rounded-2xl border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-4 sm:p-5"
       >
         <div
           class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
         >
           <div>
             <div
-              class="flex flex-wrap items-center gap-2 text-sm text-indigo-200 mb-2"
+              class="mb-2 flex flex-wrap items-center gap-2 text-sm text-[var(--app-shell-muted)]"
               aria-label="Lokasi workspace"
             >
               <button
                 type="button"
-                class="inline-flex items-center gap-2 font-semibold text-white hover:text-indigo-200"
+                class="inline-flex items-center gap-2 font-semibold text-[var(--app-shell-text)] hover:text-primary"
                 @click="selectCategory()"
               >
                 <UIcon
@@ -549,14 +549,14 @@ await loadWorkspace()
                 />
                 <button
                   type="button"
-                  class="hover:text-white"
+                  class="hover:text-primary"
                   @click="selectCategory(category.id)"
                 >
                   {{ category.name }}
                 </button>
               </template>
             </div>
-            <p class="mt-1 text-xs text-indigo-white">
+            <p class="mt-1 text-xs text-[var(--app-shell-muted)]">
               Pilih folder untuk membuka subkategori dan soalnya.
             </p>
           </div>
@@ -592,18 +592,18 @@ await loadWorkspace()
             v-for="category in visibleCategoryTree"
             :key="category.id"
             role="listitem"
-            class="flex min-w-0 items-center gap-1 rounded-lg text-left text-sm transition hover:bg-white/[0.08]"
+            class="flex min-w-0 items-center gap-1 rounded-lg text-left text-sm transition hover:bg-[var(--app-shell-bg)]"
             :class="
               selectedCategoryId === category.id
-                ? 'bg-primary/20 text-white ring-1 font-semibold'
-                : 'text-white'
+                ? 'bg-primary/10 text-[var(--app-shell-text)] ring-1 font-semibold ring-primary/30'
+                : 'text-[var(--app-shell-text)]'
             "
             :style="{ paddingLeft: `${0.75 + category.depth * 1.25}rem` }"
           >
             <button
               v-if="collapsibleCategoryIds.has(category.id)"
               type="button"
-              class="grid size-7 shrink-0 place-items-center rounded-md text-indigo-200 hover:bg-white/10"
+              class="grid size-7 shrink-0 place-items-center rounded-md text-[var(--app-shell-muted)] hover:bg-[var(--app-shell-bg)]"
               :aria-label="`${collapsedCategoryIds.has(category.id) ? 'Buka' : 'Tutup'} subkategori ${category.name}`"
               :aria-expanded="!collapsedCategoryIds.has(category.id)"
               @click.stop="toggleCategory(category.id)"
@@ -633,11 +633,11 @@ await loadWorkspace()
                     ? 'i-lucide-folder-open'
                     : 'i-lucide-folder'
                 "
-                class="size-4 shrink-0 text-indigo-200"
+                class="size-4 shrink-0 text-[var(--app-shell-muted)]"
                 aria-hidden="true"
               />
               <span class="truncate">{{ category.name }}</span>
-              <span class="ml-auto shrink-0 text-xs text-indigo-300">{{
+              <span class="ml-auto shrink-0 text-xs text-[var(--app-shell-muted)]">{{
                 category.questionCount
               }}</span>
             </button>
@@ -677,7 +677,7 @@ await loadWorkspace()
         </div>
         <p
           v-else
-          class="mt-4 rounded-lg border border-dashed border-indigo-300/25 px-3 py-4 text-sm text-indigo-200"
+          class="mt-4 rounded-lg border border-dashed border-[var(--app-shell-border)] px-3 py-4 text-sm text-[var(--app-shell-muted)]"
         >
           Belum ada struktur kategori. Mulai dari kategori utama, lalu tambahkan
           subkategori dari folder tersebut.
@@ -693,11 +693,9 @@ await loadWorkspace()
         >
           <h2
             id="question-heading"
-            class="text-xs font-semibold uppercase tracking-[0.16em] text-indigo-200"
+            class="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--app-shell-muted)]"
           >
-            Pertanyaan{{
-              selectedCategoryId ? ` di ${currentCategoryName()}` : ""
-            }}
+            Pertanyaan
           </h2>
           <div class="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
             <UButton
@@ -734,18 +732,18 @@ await loadWorkspace()
         </div>
         <div
           v-if="isLoading"
-          class="divide-y divide-indigo-300/20 rounded-xl border border-indigo-300/25"
+          class="divide-y divide-[var(--app-shell-border)] rounded-xl border border-[var(--app-shell-border)]"
           aria-label="Memuat pertanyaan"
         >
           <USkeleton
             v-for="index in 3"
             :key="index"
-            class="h-16 rounded-none bg-white/10"
+            class="h-16 rounded-none bg-[var(--app-shell-surface)]"
           />
         </div>
         <div
           v-else-if="questions.length"
-          class="divide-y divide-indigo-300/20 rounded-xl border border-indigo-300/25"
+          class="divide-y divide-[var(--app-shell-border)] rounded-xl border border-[var(--app-shell-border)]"
         >
           <div
             v-for="question in questions"
@@ -762,7 +760,7 @@ await loadWorkspace()
             </UBadge>
             <button
               type="button"
-              class="rich-text-rendered min-w-0 flex-1 truncate text-left text-sm text-indigo-50 hover:text-white"
+              class="rich-text-rendered min-w-0 flex-1 truncate text-left text-sm text-[var(--app-shell-text)] hover:text-primary"
               @click="previewQuestion(question)"
             >
               <span
@@ -771,7 +769,7 @@ await loadWorkspace()
               />
               <span v-else>Pertanyaan tanpa teks</span>
             </button>
-            <span class="hidden shrink-0 text-xs text-indigo-200 sm:inline">{{
+            <span class="hidden shrink-0 text-xs text-[var(--app-shell-muted)] sm:inline">{{
               formatDate(question.updatedAt)
             }}</span>
             <UDropdownMenu
@@ -808,11 +806,11 @@ await loadWorkspace()
         </div>
         <div
           v-else
-          class="rounded-xl border border-dashed border-indigo-300/30 px-5 py-10 text-center"
+          class="rounded-xl border border-dashed border-[var(--app-shell-border)] px-5 py-10 text-center"
         >
           <UIcon
             name="i-lucide-file-question"
-            class="mx-auto size-7 text-indigo-200"
+            class="mx-auto size-7 text-[var(--app-shell-muted)]"
             aria-hidden="true"
           />
           <p class="mt-2 font-medium">
@@ -822,7 +820,7 @@ await loadWorkspace()
                 : "Belum ada pertanyaan"
             }}
           </p>
-          <p class="mt-1 text-sm text-indigo-200">
+          <p class="mt-1 text-sm text-[var(--app-shell-muted)]">
             {{
               search.trim() || type
                 ? "Coba ubah pencarian atau filter."

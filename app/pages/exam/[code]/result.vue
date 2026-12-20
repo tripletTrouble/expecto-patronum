@@ -58,11 +58,11 @@ useHead(() => ({ title: exam.value ? `${exam.value.title} - Hasil ujian` : 'Hasi
 </script>
 
 <template>
-  <main class="min-h-dvh bg-[#0d0b2b] px-4 py-6 text-white sm:px-6 sm:py-10">
+  <main class="app-shell exam-shell min-h-dvh bg-[var(--app-shell-bg)] px-4 py-6 text-[var(--app-shell-text)] sm:px-6 sm:py-10">
     <div class="mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-2xl items-center">
       <UCard
         v-if="isLoading"
-        class="w-full border-white/10 bg-white/8 ring-1 ring-white/10"
+        class="w-full border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] ring-1 ring-[var(--app-shell-border)]"
         role="status"
         aria-live="polite"
       >
@@ -71,7 +71,7 @@ useHead(() => ({ title: exam.value ? `${exam.value.title} - Hasil ujian` : 'Hasi
 
       <UCard
         v-else-if="hasError || !finishedAttempt"
-        class="w-full border-white/10 bg-white/8 ring-1 ring-white/10"
+        class="w-full border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] ring-1 ring-[var(--app-shell-border)]"
         role="alert"
       >
         <UAlert
@@ -84,24 +84,24 @@ useHead(() => ({ title: exam.value ? `${exam.value.title} - Hasil ujian` : 'Hasi
 
       <UCard
         v-else
-        class="w-full border-white/10 bg-white/8 ring-1 ring-white/10"
+        class="w-full border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] ring-1 ring-[var(--app-shell-border)]"
         :ui="{ body: 'p-6 sm:p-10' }"
       >
-        <p class="text-sm font-semibold uppercase tracking-[.14em] text-cyan-300">
+        <p class="text-sm font-semibold uppercase tracking-[.14em] text-primary">
           Hasil ujian
         </p>
         <h1 class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
           {{ exam?.title }}
         </h1>
-        <p class="mt-4 text-lg text-indigo-100/80">
+        <p class="mt-4 text-lg text-[var(--app-shell-muted)]">
           {{ finishedAttempt.participantName }}
         </p>
 
-        <div class="mt-8 rounded-2xl border border-cyan-200/20 bg-cyan-300/10 p-6 text-center">
-          <p class="text-4xl font-semibold tabular-nums text-white sm:text-5xl">
+        <div class="mt-8 rounded-2xl border border-[var(--app-shell-border)] bg-[var(--app-shell-bg)] p-6 text-center">
+          <p class="text-4xl font-semibold tabular-nums text-[var(--app-shell-text)] sm:text-5xl">
             Skor: {{ finishedAttempt.score ?? 0 }} dari {{ finishedAttempt.maxScore ?? 0 }}
           </p>
-          <p class="mt-3 text-xl font-semibold text-cyan-200">
+          <p class="mt-3 text-xl font-semibold text-primary">
             {{ percentageText }}
           </p>
         </div>
@@ -116,7 +116,7 @@ useHead(() => ({ title: exam.value ? `${exam.value.title} - Hasil ujian` : 'Hasi
         />
         <p
           v-else
-          class="mt-6 text-center text-sm text-indigo-100/70"
+          class="mt-6 text-center text-sm text-[var(--app-shell-muted)]"
         >
           Jawaban kamu telah dikirim dan dinilai.
         </p>

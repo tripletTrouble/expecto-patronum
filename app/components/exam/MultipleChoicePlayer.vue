@@ -49,27 +49,41 @@ function toggleOption(id: string) {
     />
 
     <fieldset class="space-y-2">
-      <legend class="mb-1 text-sm font-medium text-indigo-100">
+      <legend class="mb-1 text-sm font-medium text-[var(--app-shell-text)]">
         Pilihan jawaban
       </legend>
-      <p class="mb-2 text-sm text-indigo-100/75">
+      <p class="mb-2 text-sm text-[var(--app-shell-muted)]">
         Pilih satu atau lebih jawaban yang benar.
       </p>
       <label
         v-for="(option, index) in renderedOptions"
         :key="option.id"
-        class="exam-player__choice flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border border-white/15 bg-white/5 p-3 transition hover:border-cyan-300/60 has-[:focus-visible]:border-cyan-300 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-cyan-300/50"
-        :class="{ 'border-cyan-300 bg-cyan-300/15': selectedIds.includes(option.id) }"
+        class="exam-player__choice flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-3 transition hover:border-primary has-[:focus-visible]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/50"
+        :class="{ 'border-primary bg-primary/10': selectedIds.includes(option.id) }"
       >
         <input
-          class="mt-1 size-5 shrink-0 accent-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+          class="peer sr-only"
           type="checkbox"
           :value="option.id"
           :checked="selectedIds.includes(option.id)"
           @change="toggleOption(option.id)"
         >
         <span
-          class="shrink-0 text-sm font-semibold text-cyan-200"
+          class="mt-1 grid size-5 shrink-0 place-items-center rounded border border-[var(--app-shell-border)] text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary"
+          :class="selectedIds.includes(option.id) ? 'border-primary bg-primary' : 'bg-[var(--app-shell-surface)]'"
+          aria-hidden="true"
+        >
+          <svg
+            v-if="selectedIds.includes(option.id)"
+            class="size-3.5"
+            viewBox="0 0 20 20"
+            fill="none"
+          >
+            <path d="m4 10 4 4 8-8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" />
+          </svg>
+        </span>
+        <span
+          class="shrink-0 text-sm font-semibold text-[var(--app-shell-text)]"
           aria-hidden="true"
         >{{ optionLabel(index) }}</span>
         <span

@@ -82,6 +82,15 @@ body.dashboard-page {
   color-scheme: dark;
 }
 
+.exam-navigation-previous {
+  border-color: var(--app-shell-border) !important;
+}
+
+.exam-navigation-previous:focus-visible {
+  --tw-ring-color: var(--app-shell-border) !important;
+  outline-color: var(--app-shell-border) !important;
+}
+
 .auth-shell {
   --auth-bg: var(--app-shell-bg);
   --auth-surface: var(--app-shell-surface);
@@ -254,7 +263,7 @@ body.dashboard-page {
 
 .rich-text-rendered {
   overflow-wrap: anywhere;
-  color: white;
+  color: var(--app-shell-text);
   line-height: 1.625;
 }
 
@@ -297,7 +306,7 @@ body.dashboard-page {
 
 .rich-text-editor__prose th,
 .rich-text-rendered th {
-  background: rgb(99 102 241 / 0.2);
+  background: var(--app-shell-bg);
   font-weight: 700;
 }
 

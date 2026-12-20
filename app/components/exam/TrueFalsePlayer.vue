@@ -49,20 +49,20 @@ function setAnswer(statementId: string, value: boolean) {
     />
 
     <div class="flex items-center justify-between gap-3">
-      <h2 class="text-sm font-medium text-indigo-100">
+      <h2 class="text-sm font-medium text-[var(--app-shell-text)]">
         Pernyataan
       </h2>
       <p
-        class="text-sm text-indigo-100/75"
+        class="text-sm text-[var(--app-shell-muted)]"
         aria-live="polite"
       >
         {{ answeredCount }} dari {{ renderedStatements.length }} pernyataan dijawab
       </p>
     </div>
 
-    <div class="overflow-x-auto rounded-xl border border-white/15">
+    <div class="overflow-x-auto rounded-xl border border-[var(--app-shell-border)]">
       <table class="w-full table-fixed border-collapse text-left">
-        <thead class="bg-white/5 text-sm font-medium text-indigo-100">
+        <thead class="bg-[var(--app-shell-bg)] text-sm font-medium text-[var(--app-shell-text)]">
           <tr>
             <th scope="col" class="p-3">Pernyataan</th>
             <th scope="col" class="w-20 p-2 text-center sm:w-24 sm:p-3">Benar</th>
@@ -73,7 +73,7 @@ function setAnswer(statementId: string, value: boolean) {
           <tr
             v-for="(statement, index) in renderedStatements"
             :key="statement.id"
-            class="border-t border-white/10"
+            class="border-t border-[var(--app-shell-border)]"
           >
             <th
               :id="`statement-${statement.id}`"
@@ -82,9 +82,9 @@ function setAnswer(statementId: string, value: boolean) {
               v-html="statement.text"
             />
             <td class="p-2 sm:p-3">
-              <label class="flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-lg border border-white/15 px-2 has-[:focus-visible]:border-cyan-300 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-cyan-300/50">
+              <label class="flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-lg border border-[var(--app-shell-border)] px-2 has-[:focus-visible]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/50">
                 <input
-                  class="size-4 shrink-0 accent-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+                  class="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   type="radio"
                   :name="`statement-${question.id}-${statement.id}`"
                   :aria-label="`Pernyataan ${index + 1}: Benar`"
@@ -93,7 +93,7 @@ function setAnswer(statementId: string, value: boolean) {
                 >
                 <svg
                   v-if="answers[statement.id] === true"
-                  class="size-4 shrink-0 text-emerald-300"
+                  class="size-4 shrink-0 text-primary"
                   viewBox="0 0 20 20"
                   fill="none"
                   aria-hidden="true"
@@ -103,9 +103,9 @@ function setAnswer(statementId: string, value: boolean) {
               </label>
             </td>
             <td class="p-2 sm:p-3">
-              <label class="flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-lg border border-white/15 px-2 has-[:focus-visible]:border-cyan-300 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-cyan-300/50">
+              <label class="flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-lg border border-[var(--app-shell-border)] px-2 has-[:focus-visible]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/50">
                 <input
-                  class="size-4 shrink-0 accent-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+                  class="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   type="radio"
                   :name="`statement-${question.id}-${statement.id}`"
                   :aria-label="`Pernyataan ${index + 1}: Salah`"
@@ -114,7 +114,7 @@ function setAnswer(statementId: string, value: boolean) {
                 >
                 <svg
                   v-if="answers[statement.id] === false"
-                  class="size-4 shrink-0 text-emerald-300"
+                  class="size-4 shrink-0 text-primary"
                   viewBox="0 0 20 20"
                   fill="none"
                   aria-hidden="true"

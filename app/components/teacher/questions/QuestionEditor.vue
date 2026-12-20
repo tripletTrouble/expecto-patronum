@@ -186,7 +186,7 @@ function submit() {
 <!-- eslint-disable vue/no-v-html -->
 <template>
   <form
-    class="space-y-6"
+    class="app-shell space-y-6"
     novalidate
     @submit.prevent="submit"
   >
@@ -235,13 +235,13 @@ function submit() {
 
     <div class="grid gap-6 lg:grid-cols-2 lg:items-start">
       <section
-        class="flex h-full flex-col rounded-2xl border border-indigo-300/30 bg-slate-950/40 p-4 sm:p-5"
+        class="flex h-full flex-col rounded-2xl border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-4 sm:p-5"
         aria-labelledby="question-block-heading"
       >
         <div class="flex items-center justify-between gap-3">
           <h2
             id="question-block-heading"
-            class="text-base font-semibold text-white"
+            class="text-base font-semibold text-[var(--app-shell-text)]"
           >
             Blok pertanyaan
           </h2>
@@ -257,12 +257,12 @@ function submit() {
         </div>
         <div
           v-if="hasQuestionContent"
-          class="rich-text-rendered mt-4 min-h-24 flex-1 rounded-xl border border-white/10 bg-white/5 p-4"
+          class="rich-text-rendered mt-4 min-h-24 flex-1 rounded-xl border border-[var(--app-shell-border)] bg-[var(--app-shell-bg)] p-4"
           v-html="questionPreviewHtml"
         />
         <p
           v-else
-          class="mt-4 flex flex-1 items-center justify-center rounded-xl border border-dashed border-white/15 px-4 py-8 text-center text-sm text-indigo-200"
+          class="mt-4 flex flex-1 items-center justify-center rounded-xl border border-dashed border-[var(--app-shell-border)] px-4 py-8 text-center text-sm text-[var(--app-shell-muted)]"
         >
           Belum ada isi pertanyaan. Tekan Edit untuk menulis pertanyaan.
         </p>
@@ -276,15 +276,15 @@ function submit() {
       </section>
 
       <fieldset class="space-y-3">
-        <legend class="block text-base font-semibold text-white">
+        <legend class="block text-base font-semibold text-[var(--app-shell-text)]">
           {{ form.type === 'TRUE_FALSE' ? 'Blok pernyataan' : form.type === 'MATCHING' ? 'Blok pasangan' : 'Blok opsi jawaban' }}
         </legend>
-        <p class="text-sm text-indigo-200">
+        <p class="text-sm text-[var(--app-shell-muted)]">
           {{ form.type === 'TRUE_FALSE' ? 'Tentukan apakah setiap pernyataan benar atau salah.' : form.type === 'MATCHING' ? 'Masukkan item kiri dan pasangan kanannya.' : form.type === 'SINGLE' ? 'Pilih satu jawaban yang benar.' : 'Pilih semua jawaban yang benar.' }}
         </p>
         <p
           v-if="form.type === 'TRUE_FALSE' || form.type === 'MATCHING'"
-          class="text-sm font-medium text-cyan-200"
+          class="text-sm font-medium text-primary"
           aria-live="polite"
         >
           Skor maksimal: 1
@@ -304,12 +304,12 @@ function submit() {
           <div
             v-for="pair in matchingPairs"
             :key="pair.left.matchKey"
-            class="rounded-2xl border border-white/15 bg-white/5 p-3"
+            class="rounded-2xl border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-3"
           >
             <div class="grid gap-3 sm:grid-cols-2">
-              <div class="rounded-xl border border-white/10 bg-slate-950/40 p-3">
+              <div class="rounded-xl border border-[var(--app-shell-border)] bg-[var(--app-shell-bg)] p-3">
                 <div class="mb-2 flex items-center justify-between gap-2">
-                  <span class="text-xs font-medium uppercase tracking-wide text-indigo-200">Kiri {{ pair.index + 1 }}</span>
+                  <span class="text-xs font-medium uppercase tracking-wide text-[var(--app-shell-muted)]">Kiri {{ pair.index + 1 }}</span>
                   <UButton
                     type="button"
                     color="neutral"
@@ -327,7 +327,7 @@ function submit() {
                 />
                 <p
                   v-else
-                  class="text-sm text-indigo-300"
+                  class="text-sm text-[var(--app-shell-muted)]"
                 >
                   Belum diisi
                 </p>
@@ -339,9 +339,9 @@ function submit() {
                   {{ errors.option[form.options.indexOf(pair.left)] }}
                 </p>
               </div>
-              <div class="rounded-xl border border-white/10 bg-slate-950/40 p-3">
+              <div class="rounded-xl border border-[var(--app-shell-border)] bg-[var(--app-shell-bg)] p-3">
                 <div class="mb-2 flex items-center justify-between gap-2">
-                  <span class="text-xs font-medium uppercase tracking-wide text-indigo-200">Kanan {{ pair.index + 1 }}</span>
+                  <span class="text-xs font-medium uppercase tracking-wide text-[var(--app-shell-muted)]">Kanan {{ pair.index + 1 }}</span>
                   <UButton
                     v-if="pair.right"
                     type="button"
@@ -360,7 +360,7 @@ function submit() {
                 />
                 <p
                   v-else
-                  class="text-sm text-indigo-300"
+                  class="text-sm text-[var(--app-shell-muted)]"
                 >
                   Belum diisi
                 </p>
@@ -393,28 +393,28 @@ function submit() {
           <article
             v-for="(option, index) in form.options"
             :key="index"
-            class="rounded-2xl border border-white/15 bg-white/5 p-3"
+            class="rounded-2xl border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-3"
           >
             <div class="flex items-start gap-3">
-              <span class="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-sm font-semibold text-indigo-100">
+              <span class="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--app-shell-bg)] text-sm font-semibold text-[var(--app-shell-text)]">
                 {{ optionLabel(index) }}
               </span>
               <div class="min-w-0 flex-1">
                 <div
                   v-if="toPlainText(option.text) || /<img\b/i.test(option.text)"
-                  class="rich-text-rendered min-h-12 rounded-xl border border-white/10 bg-slate-950/30 p-3"
+                  class="rich-text-rendered min-h-12 rounded-xl border border-[var(--app-shell-border)] bg-[var(--app-shell-bg)] p-3"
                   v-html="optionPreviewHtml[index]"
                 />
                 <p
                   v-else
-                  class="rounded-xl border border-dashed border-white/15 px-3 py-4 text-sm text-indigo-300"
+                  class="rounded-xl border border-dashed border-[var(--app-shell-border)] px-3 py-4 text-sm text-[var(--app-shell-muted)]"
                 >
                   Belum diisi
                 </p>
                 <div class="mt-3 flex flex-wrap items-center gap-2">
                   <div
                     v-if="form.type === 'TRUE_FALSE'"
-                    class="flex rounded-lg border border-white/15 p-1"
+                    class="flex rounded-lg border border-[var(--app-shell-border)] p-1"
                     role="group"
                     :aria-label="`Nilai pernyataan ${index + 1}`"
                   >
@@ -441,7 +441,7 @@ function submit() {
                   </div>
                   <label
                     v-else
-                    class="flex cursor-pointer items-center gap-2 text-sm text-indigo-100"
+                    class="flex cursor-pointer items-center gap-2 text-sm text-[var(--app-shell-text)]"
                   >
                     <input
                       :name="form.type === 'SINGLE' ? 'correct-option' : `correct-option-${index}`"
