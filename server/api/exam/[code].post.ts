@@ -57,7 +57,7 @@ export default defineEventHandler(async (event) => {
     if (result.guestToken) {
       setCookie(event, guestAttemptCookieName, result.guestToken, {
         httpOnly: true,
-        secure: true,
+        secure: process.env.NODE_ENV !== 'development',
         sameSite: 'lax',
         path: `/api/exam/${code}`,
         expires: result.deadlineAt,
