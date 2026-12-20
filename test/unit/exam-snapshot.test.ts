@@ -48,6 +48,22 @@ const exam: SnapshotExamInput = {
 }
 
 describe('exam snapshots', () => {
+  it('uses one point for true/false and matching questions even when stored points are outdated', () => {
+    const snapshot = buildExamSnapshot({
+      ...exam,
+      questions: exam.questions.map(item => ({
+        ...item,
+        question: {
+          ...item.question,
+          points: item.question.type === 'TRUE_FALSE' || item.question.type === 'MATCHING' ? 3 : item.question.points,
+        },
+      })),
+    })
+
+    expect(snapshot.questions.find(question => question.type === 'TRUE_FALSE')?.points).toBe(1)
+    expect(snapshot.questions.find(question => question.type === 'MATCHING')?.points).toBe(1)
+  })
+
   it('builds a versioned snapshot in exam order with answer keys and full content', () => {
     const snapshot = buildExamSnapshot(exam)
 

@@ -68,6 +68,7 @@ const timer = useExamTimer({
 })
 const timerFormatted = computed(() => timer.formatted.value)
 const timerWarning = computed(() => timer.warning.value)
+const timerUrgent = computed(() => timer.remainingMs.value <= 10 * 60 * 1_000)
 const autosave = useExamAutosave({
   code: code.value,
   onServerTime: (value) => {
@@ -76,12 +77,21 @@ const autosave = useExamAutosave({
   },
   onFinished: async () => { await navigateTo(`/exam/${encodeURIComponent(code.value)}/result`) },
 })
-const saveStatusText = computed(() => {
-  if (autosave.status.value === 'offline') return 'Tidak ada koneksi'
-  if (autosave.status.value === 'saving') return 'Menyimpan...'
-  if (autosave.status.value === 'retrying') return 'Gagal menyimpan, mencoba lagi'
-  if (autosave.status.value === 'failed') return 'Gagal menyimpan'
-  return 'Tersimpan'
+const toast = useToast()
+
+watch(autosave.status, (status) => {
+  if (status === 'saved' && !isSubmitting.value && !timeExpired.value) {
+    toast.add({ title: 'Jawaban tersimpan', color: 'primary', duration: 2_500 })
+  }
+  else if (status === 'offline') {
+    toast.add({ title: 'Tidak ada koneksi', description: 'Jawaban akan disimpan saat koneksi kembali.', color: 'warning', duration: 4_000 })
+  }
+  else if (status === 'retrying') {
+    toast.add({ title: 'Mencoba menyimpan jawaban lagi', color: 'warning', duration: 3_000 })
+  }
+  else if (status === 'failed') {
+    toast.add({ title: 'Jawaban gagal disimpan', description: 'Pilih jawaban lagi untuk mencoba menyimpan.', color: 'error', duration: 0 })
+  }
 })
 
 watch(attempt, (value) => {
@@ -125,6 +135,11 @@ function previousQuestion() {
 }
 
 function nextQuestion() {
+  if (currentIndex.value === questions.value.length - 1) {
+    openSubmitModal()
+    return
+  }
+
   selectQuestion(currentIndex.value + 1)
 }
 
@@ -193,13 +208,13 @@ async function retry() {
 
 <template>
   <main
-    class="min-h-dvh bg-[#0d0b2b] px-4 py-4 text-white sm:px-6 sm:py-6"
+    class="app-shell exam-shell min-h-dvh bg-[var(--app-shell-bg)] px-4 py-4 text-[var(--app-shell-text)] sm:px-6 sm:py-6"
     :data-server-time="serverTime ?? undefined"
   >
     <div class="mx-auto w-full max-w-6xl">
       <div
         v-if="isLoading"
-        class="rounded-2xl border border-white/10 bg-white/5 p-6"
+        class="rounded-2xl border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-6"
         role="status"
         aria-live="polite"
       >
@@ -226,25 +241,21 @@ async function retry() {
       </UAlert>
 
       <template v-else-if="inProgressAttempt && currentQuestion">
-        <header class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+        <header class="mb-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b border-[var(--app-shell-border)] pb-4">
           <div class="min-w-0">
             <p class="truncate text-lg font-semibold sm:text-xl">
               {{ exam?.title }}
             </p>
-            <p class="text-sm text-indigo-100/70">
+            <p class="text-sm text-[var(--app-shell-muted)]">
               Soal {{ currentIndex + 1 }} dari {{ questions.length }}
             </p>
           </div>
-          <div class="flex flex-wrap items-center justify-end gap-2 text-xs text-indigo-100/70 sm:text-sm">
-            <span
-              class="rounded-full border border-cyan-200/30 bg-cyan-200/10 px-3 py-1 font-semibold tabular-nums text-cyan-50"
-              aria-label="Sisa waktu"
-            >{{ timerFormatted }}</span>
-            <span
-              class="rounded-full border border-white/10 px-3 py-1"
-              role="status"
-              aria-live="polite"
-            >{{ saveStatusText }}</span>
+          <span
+            class="rounded-full border px-4 py-2 text-center text-2xl font-bold tabular-nums sm:px-5 sm:text-3xl"
+            :class="timerUrgent ? 'border-error bg-error/10 text-error' : 'border-primary bg-primary/10 text-primary'"
+            aria-label="Sisa waktu"
+          >{{ timerFormatted }}</span>
+          <div class="flex justify-self-end">
             <UButton
               size="sm"
               :disabled="timeExpired || isSubmitting"
@@ -278,7 +289,7 @@ async function retry() {
         <UAlert
           v-else-if="timerWarning === 'five-minutes'"
           class="mb-4"
-          color="warning"
+          color="error"
           variant="soft"
           title="Sisa waktu 5 menit"
           description="Segera periksa jawaban kamu."
@@ -288,7 +299,7 @@ async function retry() {
 
         <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_15rem]">
           <section
-            class="rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-6"
+            class="rounded-2xl border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-4 sm:p-6"
             aria-label="Pertanyaan ujian"
           >
             <component
@@ -308,38 +319,39 @@ async function retry() {
             />
 
             <nav
-              class="mt-6 flex items-center justify-between gap-3 border-t border-white/10 pt-4"
+              class="mt-6 grid grid-cols-3 gap-2 border-t border-[var(--app-shell-border)] pt-4 md:grid-cols-2"
               aria-label="Navigasi soal"
             >
               <UButton
+                class="exam-navigation-previous w-full min-w-0 justify-center border-[var(--app-shell-border)]"
                 variant="outline"
                 color="neutral"
                 :disabled="currentIndex === 0"
                 @click="previousQuestion"
               >
-                Sebelumnya
+                <span class="block truncate">Sebelumnya</span>
               </UButton>
               <UButton
-                class="md:hidden"
+                class="w-full min-w-0 justify-center md:hidden"
                 variant="soft"
                 @click="isQuestionPanelOpen = true"
               >
-                Daftar soal
+                <span class="block truncate">Daftar soal</span>
               </UButton>
               <UButton
-                :disabled="currentIndex === questions.length - 1"
+                class="w-full min-w-0 justify-center"
                 @click="nextQuestion"
               >
-                Berikutnya
+                <span class="block truncate">{{ currentIndex === questions.length - 1 ? 'Kirim jawaban' : 'Berikutnya' }}</span>
               </UButton>
             </nav>
           </section>
 
           <aside
-            class="hidden rounded-2xl border border-white/10 bg-white/5 p-4 md:block"
+            class="hidden rounded-2xl border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-4 md:block"
             aria-label="Daftar soal"
           >
-            <h2 class="text-sm font-semibold text-indigo-100">
+            <h2 class="text-sm font-semibold text-[var(--app-shell-text)]">
               Daftar soal
             </h2>
             <div class="mt-3 grid grid-cols-4 gap-2">
@@ -347,13 +359,22 @@ async function retry() {
                 v-for="(question, index) in questions"
                 :key="question.id"
                 type="button"
-                class="min-h-10 rounded-lg border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
-                :class="index === currentIndex ? 'border-cyan-300 bg-cyan-300/20 text-cyan-50' : hasAnswer(question.id) ? 'border-emerald-300/50 bg-emerald-300/10 text-emerald-100' : 'border-white/15 text-indigo-100/75'"
+                class="relative min-h-10 rounded-lg border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                :class="index === currentIndex ? 'border-primary bg-primary text-white' : hasAnswer(question.id) ? 'border-primary/50 bg-primary/10 text-[var(--app-shell-text)]' : 'border-[var(--app-shell-border)] text-[var(--app-shell-muted)]'"
                 :aria-label="`Buka soal ${index + 1}${hasAnswer(question.id) ? ', sudah dijawab' : ', belum dijawab'}`"
                 :aria-current="index === currentIndex ? 'step' : undefined"
                 @click="selectQuestion(index)"
               >
                 {{ index + 1 }}
+                <span
+                  v-if="hasAnswer(question.id)"
+                  class="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-primary text-white"
+                  aria-hidden="true"
+                >
+                  <svg class="size-3.5" viewBox="0 0 20 20" fill="none">
+                    <path d="m4 10 4 4 8-8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" />
+                  </svg>
+                </span>
               </button>
             </div>
           </aside>
@@ -365,7 +386,7 @@ async function retry() {
           @click.self="isQuestionPanelOpen = false"
         >
           <aside
-            class="ml-auto h-full w-[min(19rem,88vw)] overflow-y-auto border-l border-white/10 bg-[#111036] p-5"
+            class="ml-auto h-full w-[min(19rem,88vw)] overflow-y-auto border-l border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-5"
             role="dialog"
             aria-modal="true"
             aria-label="Daftar soal"
@@ -387,12 +408,21 @@ async function retry() {
                 v-for="(question, index) in questions"
                 :key="question.id"
                 type="button"
-                class="min-h-11 rounded-lg border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
-                :class="index === currentIndex ? 'border-cyan-300 bg-cyan-300/20 text-cyan-50' : hasAnswer(question.id) ? 'border-emerald-300/50 bg-emerald-300/10 text-emerald-100' : 'border-white/15 text-indigo-100/75'"
+                class="relative min-h-11 rounded-lg border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                :class="index === currentIndex ? 'border-primary bg-primary text-white' : hasAnswer(question.id) ? 'border-primary/50 bg-primary/10 text-[var(--app-shell-text)]' : 'border-[var(--app-shell-border)] text-[var(--app-shell-muted)]'"
                 :aria-label="`Buka soal ${index + 1}${hasAnswer(question.id) ? ', sudah dijawab' : ', belum dijawab'}`"
                 @click="selectQuestion(index)"
               >
                 {{ index + 1 }}
+                <span
+                  v-if="hasAnswer(question.id)"
+                  class="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-primary text-white"
+                  aria-hidden="true"
+                >
+                  <svg class="size-3.5" viewBox="0 0 20 20" fill="none">
+                    <path d="m4 10 4 4 8-8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" />
+                  </svg>
+                </span>
               </button>
             </div>
           </aside>
@@ -405,24 +435,24 @@ async function retry() {
         :close="!isSubmitting"
       >
         <template #body>
-          <div class="space-y-4 text-sm leading-6 text-indigo-100/80">
+          <div class="space-y-4 text-sm leading-6 text-[var(--app-shell-muted)]">
             <p>
               Periksa kembali jawaban kamu sebelum mengirim. Setelah dikirim, jawaban tidak dapat diubah.
             </p>
             <dl class="grid grid-cols-2 gap-3">
-              <div class="rounded-xl bg-emerald-300/10 p-3">
-                <dt class="text-indigo-100/60">
+              <div class="rounded-xl bg-primary/10 p-3">
+                <dt class="text-[var(--app-shell-muted)]">
                   Sudah dijawab
                 </dt>
-                <dd class="mt-1 text-lg font-semibold text-emerald-100">
+                <dd class="mt-1 text-lg font-semibold text-primary">
                   {{ answeredCount }} soal
                 </dd>
               </div>
-              <div class="rounded-xl bg-amber-300/10 p-3">
-                <dt class="text-indigo-100/60">
+              <div class="rounded-xl bg-[var(--app-shell-bg)] p-3">
+                <dt class="text-[var(--app-shell-muted)]">
                   Belum dijawab
                 </dt>
-                <dd class="mt-1 text-lg font-semibold text-amber-100">
+                <dd class="mt-1 text-lg font-semibold text-[var(--app-shell-text)]">
                   {{ unansweredCount }} soal
                 </dd>
               </div>

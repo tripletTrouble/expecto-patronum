@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 import { generateExamCode } from './exam-code'
 import { prisma } from './prisma'
-import { computePoints } from './teacher-questions'
+import { computeQuestionPoints } from './question-points'
 import { examSettingsSchema } from '#shared/exam-settings'
 
 const MAX_CODE_RETRIES = 5
@@ -164,11 +164,11 @@ export async function getTeacherExam(teacherId: string, id: string) {
       type: question.type,
       body: question.body,
       bodyText: question.bodyText,
-      points: Number(question.points),
+      points: question.type === 'TRUE_FALSE' || question.type === 'MATCHING' ? 1 : Number(question.points),
       options: question.options,
     })),
     questionCount: exam.questions.length,
-    totalScore: exam.questions.reduce((total, item) => total + Number(item.question.points), 0),
+    totalScore: exam.questions.reduce((total, item) => total + (item.question.type === 'TRUE_FALSE' || item.question.type === 'MATCHING' ? 1 : Number(item.question.points)), 0),
   }
 }
 
@@ -232,7 +232,7 @@ export async function setTeacherExamQuestions(teacherId: string, examId: string,
       }),
       totalScore: questionIds.reduce((total, questionId) => {
         const question = byId.get(questionId)!
-        return total + computePoints({ type: question.type, options: question.options } as never)
+        return total + computeQuestionPoints({ type: question.type, options: question.options })
       }, 0),
     }
   })

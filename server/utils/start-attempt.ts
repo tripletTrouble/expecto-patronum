@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { Prisma } from '../../prisma/generated/prisma/client'
 import type { H3Event } from 'h3'
 
-import { guestAttemptBodySchema, type GuestAttemptBody } from '../../shared/exam-attempt'
+import { buildGuestIdentifier, guestAttemptBodySchema, type GuestAttemptBody } from '../../shared/exam-attempt'
 import { normalizeExamCode } from './exam-code'
 import { buildExamSnapshot, type ExamSnapshot } from './exam-snapshot'
 import { prisma } from './prisma'
@@ -152,7 +152,7 @@ export async function startAttempt(input: StartAttemptInput): Promise<StartAttem
         examId: exam.id,
         userId: isAccountAttempt ? approvedStudent?.id : undefined,
         guestName: isAccountAttempt ? undefined : input.guest?.name,
-        guestIdentifier: isAccountAttempt ? undefined : input.guest?.identifier || undefined,
+        guestIdentifier: isAccountAttempt ? undefined : input.guest ? buildGuestIdentifier(input.guest) : undefined,
         tokenHash: guestToken ? hashToken(guestToken) : undefined,
         status: 'IN_PROGRESS',
         startedAt,

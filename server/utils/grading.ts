@@ -46,13 +46,8 @@ function gradeMultiple(question: ExamSnapshotQuestion, response: unknown) {
 
 function gradeTrueFalse(question: ExamSnapshotQuestion, response: unknown) {
   if (!isRecord(response)) return 0
-
-  let score = 0
-  for (const statement of question.options) {
-    if (!Object.prototype.hasOwnProperty.call(response, statement.id)) continue
-    if (response[statement.id] === statement.isCorrect) score++
-  }
-  return Math.min(score, question.points)
+  if (Object.keys(response).length !== question.options.length) return 0
+  return question.options.every(statement => response[statement.id] === statement.isCorrect) ? 1 : 0
 }
 
 function optionMap(options: ExamSnapshotOption[], side: string) {
@@ -83,7 +78,11 @@ function gradeMatching(question: ExamSnapshotQuestion, response: unknown) {
     if (left.matchKey !== null && left.matchKey === right.matchKey) score++
   }
 
-  return Math.max(0, Math.min(score, question.points, leftById.size))
+  return score === leftById.size && response.length === leftById.size ? 1 : 0
+}
+
+function maxScore(question: ExamSnapshotQuestion) {
+  return question.type === 'TRUE_FALSE' || question.type === 'MATCHING' ? 1 : question.points
 }
 
 export function gradeQuestion(question: ExamSnapshotQuestion, response: unknown): number {
@@ -106,7 +105,7 @@ export function gradeAttempt(snapshot: ExamSnapshot, answers: readonly StoredAtt
 
   const questions = snapshot.questions.map((question) => {
     const score = gradeQuestion(question, responseByQuestionId.get(question.id))
-    return { questionId: question.id, score, maxScore: question.points }
+    return { questionId: question.id, score, maxScore: maxScore(question) }
   })
 
   return {

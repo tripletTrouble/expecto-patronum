@@ -42,7 +42,7 @@ vi.mock('../../server/utils/start-attempt', () => {
         safeParse: (value: unknown) => value === undefined
           || (value && typeof value === 'object'
             && typeof (value as { name?: unknown }).name === 'string'
-            && Object.keys(value).every(key => key === 'name' || key === 'identifier'))
+            && Object.keys(value).every(key => key === 'name' || key === 'className' || key === 'number'))
           ? { success: true, data: value }
           : { success: false },
       }),

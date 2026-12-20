@@ -36,11 +36,11 @@ const renderedOptions = computed(() => (props.question.options ?? []).map(option
       v-html="renderedBody"
     />
 
-    <div class="rounded-xl border border-cyan-300/20 bg-cyan-300/10 p-4 text-sm leading-6 text-cyan-50">
-      <p class="font-medium">
+    <div class="rounded-xl border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-4 text-sm leading-6 text-[var(--app-shell-text)]">
+      <p class="font-medium text-primary">
         Pilihan jawaban akan tersedia pada tahap berikutnya.
       </p>
-      <p class="mt-1 text-cyan-50/75">
+      <p class="mt-1 text-[var(--app-shell-muted)]">
         Jawaban tersimpan dari percobaan ini tetap ditampilkan sebagai status navigasi.
       </p>
     </div>
@@ -53,10 +53,10 @@ const renderedOptions = computed(() => (props.question.options ?? []).map(option
       <li
         v-for="(option, index) in renderedOptions"
         :key="option.id"
-        class="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-3"
+        class="flex items-start gap-3 rounded-xl border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-3"
       >
         <span
-          class="shrink-0 text-sm font-semibold text-cyan-200"
+          class="shrink-0 text-sm font-semibold text-[var(--app-shell-text)]"
           aria-hidden="true"
         >{{ optionLabel(index) }}</span>
         <div

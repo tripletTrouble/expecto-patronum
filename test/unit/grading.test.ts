@@ -107,12 +107,12 @@ describe('grading multiple choice questions', () => {
 
 describe('grading true/false questions', () => {
   it.each([
-    { name: 'every statement correct', response: { t1: true, t2: false, t3: true }, score: 3 },
+    { name: 'every statement correct', response: { t1: true, t2: false, t3: true }, score: 1 },
     { name: 'every statement wrong', response: { t1: false, t2: true, t3: false }, score: 0 },
-    { name: 'a partly correct answer', response: { t1: true, t2: true }, score: 1 },
+    { name: 'a partly correct answer', response: { t1: true, t2: true }, score: 0 },
     { name: 'an empty answer', response: {}, score: 0 },
     { name: 'an unknown statement', response: { unknown: true }, score: 0 },
-    { name: 'a non-boolean value for one statement', response: { t1: 'true', t2: false, t3: true }, score: 2 },
+    { name: 'a non-boolean value for one statement', response: { t1: 'true', t2: false, t3: true }, score: 0 },
     { name: 'an array', response: [true, false, true], score: 0 },
     { name: 'null', response: null, score: 0 },
   ])('scores $name as $score', ({ response, score }) => {
@@ -125,7 +125,7 @@ describe('grading matching questions', () => {
     {
       name: 'every pair correct',
       response: [{ leftId: 'l1', rightId: 'r1' }, { leftId: 'l2', rightId: 'r2' }, { leftId: 'l3', rightId: 'r3' }],
-      score: 3,
+      score: 1,
     },
     {
       name: 'every pair wrong',
@@ -135,7 +135,7 @@ describe('grading matching questions', () => {
     {
       name: 'a partly correct answer',
       response: [{ leftId: 'l1', rightId: 'r1' }, { leftId: 'l2', rightId: 'r3' }],
-      score: 1,
+      score: 0,
     },
     { name: 'an empty answer', response: [], score: 0 },
     {
@@ -146,7 +146,7 @@ describe('grading matching questions', () => {
         { leftId: 'l2', rightId: 'r2' },
         { leftId: 'l3', rightId: 'r3' },
       ],
-      score: 3,
+      score: 0,
     },
     {
       name: 'a repeated left item after a wrong first pair',
@@ -156,7 +156,7 @@ describe('grading matching questions', () => {
         { leftId: 'l2', rightId: 'r2' },
         { leftId: 'l3', rightId: 'r3' },
       ],
-      score: 2,
+      score: 0,
     },
     {
       name: 'a repeated left item after an unknown right id',
@@ -166,7 +166,7 @@ describe('grading matching questions', () => {
         { leftId: 'l2', rightId: 'r2' },
         { leftId: 'l3', rightId: 'r3' },
       ],
-      score: 2,
+      score: 0,
     },
     {
       name: 'a repeated left item after a malformed pair',
@@ -176,7 +176,7 @@ describe('grading matching questions', () => {
         { leftId: 'l2', rightId: 'r2' },
         { leftId: 'l3', rightId: 'r3' },
       ],
-      score: 2,
+      score: 0,
     },
     {
       name: 'unknown left and right ids',
@@ -201,16 +201,16 @@ describe('grading a whole attempt', () => {
       questions: [
         { questionId: 'q-single', score: 1, maxScore: 1 },
         { questionId: 'q-multiple', score: 2, maxScore: 2 },
-        { questionId: 'q-true-false', score: 3, maxScore: 3 },
-        { questionId: 'q-matching', score: 3, maxScore: 3 },
+        { questionId: 'q-true-false', score: 1, maxScore: 1 },
+        { questionId: 'q-matching', score: 1, maxScore: 1 },
       ],
-      score: 9,
-      maxScore: 9,
+      score: 5,
+      maxScore: 5,
     })
   })
 
   it('gives zero to every question when all saved answers are wrong', () => {
-    expect(gradeAttempt(snapshot, wrongAnswers)).toMatchObject({ score: 0, maxScore: 9 })
+    expect(gradeAttempt(snapshot, wrongAnswers)).toMatchObject({ score: 0, maxScore: 5 })
   })
 
   it('scores every unanswered question as zero', () => {
@@ -218,11 +218,11 @@ describe('grading a whole attempt', () => {
       questions: [
         { questionId: 'q-single', score: 0, maxScore: 1 },
         { questionId: 'q-multiple', score: 0, maxScore: 2 },
-        { questionId: 'q-true-false', score: 0, maxScore: 3 },
-        { questionId: 'q-matching', score: 0, maxScore: 3 },
+        { questionId: 'q-true-false', score: 0, maxScore: 1 },
+        { questionId: 'q-matching', score: 0, maxScore: 1 },
       ],
       score: 0,
-      maxScore: 9,
+      maxScore: 5,
     })
   })
 
@@ -234,7 +234,7 @@ describe('grading a whole attempt', () => {
       { questionId: 'q-unknown', response: ['anything'] },
     ]
 
-    expect(gradeAttempt(snapshot, answers)).toMatchObject({ score: 3, maxScore: 9 })
+    expect(gradeAttempt(snapshot, answers)).toMatchObject({ score: 1, maxScore: 5 })
   })
 
   it('uses the last saved response when a question appears more than once', () => {

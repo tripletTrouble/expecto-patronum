@@ -149,13 +149,13 @@ onBeforeUnmount(() => {
     />
 
     <div class="flex items-center justify-between gap-3">
-      <h2 class="text-sm font-medium text-indigo-100">
+      <h2 class="text-sm font-medium text-[var(--app-shell-text)]">
         Pasangkan jawaban
       </h2>
       <button
         v-if="pairs.length"
         type="button"
-        class="min-h-11 rounded-lg px-3 text-sm font-medium text-indigo-100 underline decoration-white/30 underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+        class="min-h-11 rounded-lg px-3 text-sm font-medium text-[var(--app-shell-text)] underline decoration-[var(--app-shell-border)] underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         @click="clearAll"
       >
         Hapus semua
@@ -180,12 +180,12 @@ onBeforeUnmount(() => {
           :y2="line.y2"
           stroke="currentColor"
           stroke-width="3"
-          class="text-cyan-300"
+          class="text-primary"
         />
       </svg>
 
       <div class="min-w-0 space-y-2">
-        <h3 class="text-xs font-medium uppercase tracking-wide text-indigo-200">
+        <h3 class="text-xs font-medium uppercase tracking-wide text-[var(--app-shell-muted)]">
           Kolom kiri
         </h3>
         <button
@@ -193,15 +193,15 @@ onBeforeUnmount(() => {
           :key="option.id"
           :ref="element => setElement('left', option.id, element)"
           type="button"
-          class="relative z-20 flex min-h-14 w-full min-w-0 items-start gap-2 rounded-xl border border-white/15 bg-white/5 p-3 text-left transition hover:border-cyan-300/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
-          :class="{ 'border-cyan-300 bg-cyan-300/15': selectedLeftId === option.id, 'ring-2 ring-emerald-300/60': pairForLeft(option.id) }"
+          class="relative z-20 flex min-h-14 w-full min-w-0 items-start gap-2 rounded-xl border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-3 text-left transition hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          :class="{ 'border-primary bg-primary/10': selectedLeftId === option.id, 'ring-2 ring-primary/50': pairForLeft(option.id) }"
           :aria-pressed="selectedLeftId === option.id"
           :aria-labelledby="`matching-left-${question.id}-${option.id}`"
           :aria-describedby="`matching-left-state-${question.id}-${option.id}`"
           @click="chooseLeft(option.id)"
         >
           <span
-            class="shrink-0 text-sm font-semibold text-cyan-200"
+            class="shrink-0 text-sm font-semibold text-[var(--app-shell-text)]"
             aria-hidden="true"
           >{{ optionLabel(index) }}</span>
           <span
@@ -217,7 +217,7 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="min-w-0 space-y-2">
-        <h3 class="text-xs font-medium uppercase tracking-wide text-indigo-200">
+        <h3 class="text-xs font-medium uppercase tracking-wide text-[var(--app-shell-muted)]">
           Kolom kanan
         </h3>
         <button
@@ -225,15 +225,15 @@ onBeforeUnmount(() => {
           :key="option.id"
           :ref="element => setElement('right', option.id, element)"
           type="button"
-          class="relative z-20 flex min-h-14 w-full min-w-0 items-start gap-2 rounded-xl border border-white/15 bg-white/5 p-3 text-left transition hover:border-cyan-300/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
-          :class="{ 'ring-2 ring-emerald-300/60': pairForRight(option.id) }"
+          class="relative z-20 flex min-h-14 w-full min-w-0 items-start gap-2 rounded-xl border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-3 text-left transition hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          :class="{ 'ring-2 ring-primary/50': pairForRight(option.id) }"
           :aria-pressed="Boolean(pairForRight(option.id))"
           :aria-labelledby="`matching-right-${question.id}-${option.id}`"
           :aria-describedby="`matching-right-state-${question.id}-${option.id}`"
           @click="chooseRight(option.id)"
         >
           <span
-            class="shrink-0 text-sm font-semibold text-cyan-200"
+            class="shrink-0 text-sm font-semibold text-[var(--app-shell-text)]"
             aria-hidden="true"
           >{{ optionLabel(index) }}</span>
           <span
@@ -251,15 +251,15 @@ onBeforeUnmount(() => {
 
     <div
       v-if="!canDrawLines"
-      class="rounded-xl border border-cyan-300/20 bg-cyan-300/10 p-3"
+      class="rounded-xl border border-primary/30 bg-primary/10 p-3"
       aria-label="Daftar pasangan"
     >
-      <p class="text-sm font-medium text-cyan-100">
+      <p class="text-sm font-medium text-primary">
         Pasangan saat ini
       </p>
       <ul
         v-if="pairs.length"
-        class="mt-2 space-y-1 text-sm text-indigo-100"
+        class="mt-2 space-y-1 text-sm text-[var(--app-shell-text)]"
       >
         <li
           v-for="pair in pairs"
@@ -270,7 +270,7 @@ onBeforeUnmount(() => {
       </ul>
       <p
         v-else
-        class="mt-2 text-sm text-indigo-100/75"
+        class="mt-2 text-sm text-[var(--app-shell-muted)]"
       >
         Belum ada pasangan.
       </p>

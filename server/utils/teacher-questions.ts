@@ -5,6 +5,7 @@ import { questionSchema } from '../../shared/question-validation'
 import type { sanitizeQuestion } from '../../shared/question-validation'
 import { prisma } from './prisma'
 import { validateTeacherQuestion } from './question-validation'
+import { computeQuestionPoints } from './question-points'
 
 export const questionIdSchema = z.object({ id: z.string().cuid() }).strict()
 
@@ -45,10 +46,7 @@ export class TeacherQuestionError extends Error {
 }
 
 export function computePoints(input: SanitizedQuestion) {
-  if (input.type === 'SINGLE') return 1
-  if (input.type === 'MULTIPLE') return input.options.filter(option => option.isCorrect).length
-  if (input.type === 'TRUE_FALSE') return input.options.length
-  return input.options.filter(option => 'side' in option && option.side === 'LEFT').length
+  return computeQuestionPoints(input)
 }
 
 function optionData(input: SanitizedQuestion) {
@@ -85,7 +83,8 @@ function serializeQuestion(question: {
   updatedAt: Date
   options: Array<{ id: string, text: string, isCorrect: boolean, side: string | null, matchKey: string | null, sortOrder: number }>
 }) {
-  return { ...question, points: Number(question.points), options: question.options }
+  const points = question.type === 'TRUE_FALSE' || question.type === 'MATCHING' ? 1 : Number(question.points)
+  return { ...question, points, options: question.options }
 }
 
 export async function createTeacherQuestion(teacherId: string, input: unknown) {

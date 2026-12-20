@@ -138,7 +138,7 @@ describe('startAttempt', () => {
   })
 
   it('starts a guest attempt and stores only the token hash', async () => {
-    const result = await startAttempt({ code: 'ABCD2345', guest: { name: 'Guest Student', identifier: 'A-1' }, now })
+    const result = await startAttempt({ code: 'ABCD2345', guest: { name: 'Guest Student', className: 'A', number: '1' }, now })
     const token = result.guestToken!
     const data = createAttempt.mock.calls[0]![0].data
 
@@ -146,6 +146,7 @@ describe('startAttempt', () => {
     expect(data.tokenHash).toBe(createHash('sha256').update(token).digest('hex'))
     expect(data.tokenHash).not.toBe(token)
     expect(data.guestName).toBe('Guest Student')
+    expect(data.guestIdentifier).toBe('A-1')
   })
 
   it('resumes a guest attempt from a cookie before validating the body', async () => {

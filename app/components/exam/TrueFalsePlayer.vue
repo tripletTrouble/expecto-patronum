@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { createPlayerContentRenderer } from './player-content'
-import { clearTrueFalseAnswer, normalizeTrueFalseAnswer, setTrueFalseAnswer, type TrueFalseAnswer } from './player-answers'
+import { normalizeTrueFalseAnswer, setTrueFalseAnswer, type TrueFalseAnswer } from './player-answers'
 import type { ClientExamQuestion, QuestionAnswer } from './question-player'
 
 const props = defineProps<{
@@ -33,12 +33,6 @@ function setAnswer(statementId: string, value: boolean) {
   answers.value = setTrueFalseAnswer(answers.value, statementId, value, statementIds.value)
   emit('update:answer', { ...answers.value })
 }
-
-function clearAnswer(statementId: string) {
-  const next = clearTrueFalseAnswer(answers.value, statementId)
-  answers.value = next
-  emit('update:answer', { ...next })
-}
 </script>
 
 <!-- Sanitized content is rendered through the shared player renderer. -->
@@ -55,68 +49,98 @@ function clearAnswer(statementId: string) {
     />
 
     <div class="flex items-center justify-between gap-3">
-      <h2 class="text-sm font-medium text-indigo-100">
+      <h2 class="text-sm font-medium text-[var(--app-shell-text)]">
         Pernyataan
       </h2>
       <p
-        class="text-sm text-indigo-100/75"
+        class="text-sm text-[var(--app-shell-muted)]"
         aria-live="polite"
       >
         {{ answeredCount }} dari {{ renderedStatements.length }} pernyataan dijawab
       </p>
     </div>
 
-    <div class="space-y-3">
-      <fieldset
-        v-for="(statement, index) in renderedStatements"
-        :key="statement.id"
-        class="rounded-xl border border-white/15 bg-white/5 p-3"
-      >
-        <legend class="sr-only">
-          Pernyataan {{ index + 1 }}
-        </legend>
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div
-            :id="`statement-${statement.id}`"
-            class="rich-text-rendered min-w-0 flex-1"
-            v-html="statement.text"
-          />
-          <div
-            class="flex shrink-0 flex-wrap items-center gap-2"
-            role="group"
-            :aria-labelledby="`statement-${statement.id}`"
-          >
-            <label class="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-3 has-[:focus-visible]:border-cyan-300 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-cyan-300/50">
-              <input
-                class="size-4 accent-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
-                type="radio"
-                :name="`statement-${question.id}-${statement.id}`"
-                :checked="answers[statement.id] === true"
-                @change="setAnswer(statement.id, true)"
-              >
-              Benar
-            </label>
-            <label class="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-3 has-[:focus-visible]:border-cyan-300 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-cyan-300/50">
-              <input
-                class="size-4 accent-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
-                type="radio"
-                :name="`statement-${question.id}-${statement.id}`"
-                :checked="answers[statement.id] === false"
-                @change="setAnswer(statement.id, false)"
-              >
-              Salah
-            </label>
-            <button
-              v-if="statement.id in answers"
-              type="button"
-              class="min-h-11 rounded-lg px-3 text-sm text-indigo-100 underline decoration-white/30 underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
-              @click="clearAnswer(statement.id)"
+    <div class="overflow-x-auto rounded-xl border border-[var(--app-shell-border)]">
+      <table class="w-full table-fixed border-collapse text-left">
+        <thead class="bg-[var(--app-shell-bg)] text-sm font-medium text-[var(--app-shell-text)]">
+          <tr>
+            <th
+              scope="col"
+              class="p-3"
             >
-              Hapus
-            </button>
-          </div>
-        </div>
-      </fieldset>
+              Pernyataan
+            </th>
+            <th
+              scope="col"
+              class="w-20 p-2 text-center sm:w-24 sm:p-3"
+            >
+              Benar
+            </th>
+            <th
+              scope="col"
+              class="w-20 p-2 text-center sm:w-24 sm:p-3"
+            >
+              Salah
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="(statement, index) in renderedStatements"
+            :key="statement.id"
+            class="border-t border-[var(--app-shell-border)]"
+          >
+            <th
+              :id="`statement-${statement.id}`"
+              scope="row"
+              class="rich-text-rendered p-3 text-left text-sm font-normal"
+              v-html="statement.text"
+            />
+            <td class="p-2 sm:p-3">
+              <label class="flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-lg border border-[var(--app-shell-border)] px-2 has-[:focus-visible]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/50">
+                <input
+                  class="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  type="radio"
+                  :name="`statement-${question.id}-${statement.id}`"
+                  :aria-label="`Pernyataan ${index + 1}: Benar`"
+                  :checked="answers[statement.id] === true"
+                  @change="setAnswer(statement.id, true)"
+                >
+                <svg
+                  v-if="answers[statement.id] === true"
+                  class="size-4 shrink-0 text-primary"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path d="m4 10 4 4 8-8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" />
+                </svg>
+              </label>
+            </td>
+            <td class="p-2 sm:p-3">
+              <label class="flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-lg border border-[var(--app-shell-border)] px-2 has-[:focus-visible]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/50">
+                <input
+                  class="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  type="radio"
+                  :name="`statement-${question.id}-${statement.id}`"
+                  :aria-label="`Pernyataan ${index + 1}: Salah`"
+                  :checked="answers[statement.id] === false"
+                  @change="setAnswer(statement.id, false)"
+                >
+                <svg
+                  v-if="answers[statement.id] === false"
+                  class="size-4 shrink-0 text-primary"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path d="m4 10 4 4 8-8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" />
+                </svg>
+              </label>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </article>
 </template>

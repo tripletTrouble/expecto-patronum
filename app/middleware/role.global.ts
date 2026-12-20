@@ -2,9 +2,10 @@ import { safeRedirect } from '../utils/safe-redirect'
 
 type Role = 'ADMIN' | 'TEACHER' | 'STUDENT'
 
-function requiredRole(path: string): Exclude<Role, 'STUDENT'> | undefined {
+function requiredRole(path: string): Role | undefined {
   if (path === '/admin' || path.startsWith('/admin/')) return 'ADMIN'
   if (path === '/teacher' || path.startsWith('/teacher/')) return 'TEACHER'
+  if (path === '/student' || path.startsWith('/student/')) return 'STUDENT'
 }
 
 export default defineNuxtRouteMiddleware(async (to) => {
