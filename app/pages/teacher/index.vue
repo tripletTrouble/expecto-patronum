@@ -9,6 +9,6 @@ useHead({ title: 'Dashboard guru - Expecto Patronum' })
     icon="i-lucide-layout-dashboard"
     title="Dashboard guru"
     description="Konten dashboard guru akan segera hadir."
-    class="min-h-full"
+    variant="naked"
   />
 </template>
