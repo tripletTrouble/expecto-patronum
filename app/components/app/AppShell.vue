@@ -1,139 +1,139 @@
 <script setup lang="ts">
-import type { DropdownMenuItem, NavigationMenuItem } from "@nuxt/ui";
+import type { DropdownMenuItem, NavigationMenuItem } from '@nuxt/ui'
 
-const { clear } = useUserSession();
-const route = useRoute();
+const { clear } = useUserSession()
+const route = useRoute()
 const { data: currentUser } = await useFetch<{
-  name: string;
-  email: string;
-  role: "ADMIN" | "TEACHER" | "STUDENT";
-}>("/api/auth/me");
+  name: string
+  email: string
+  role: 'ADMIN' | 'TEACHER' | 'STUDENT'
+}>('/api/auth/me')
 
 const navigationItems: Array<
-  NavigationMenuItem & { roles?: Array<"ADMIN" | "TEACHER" | "STUDENT"> }
+  NavigationMenuItem & { roles?: Array<'ADMIN' | 'TEACHER' | 'STUDENT'> }
 > = [
   {
-    label: "Dashboard",
-    icon: "i-lucide-layout-dashboard",
-    to: "/admin",
-    roles: ["ADMIN"],
+    label: 'Dashboard',
+    icon: 'i-lucide-layout-dashboard',
+    to: '/admin',
+    roles: ['ADMIN'],
   },
   {
-    label: "Dashboard",
-    icon: "i-lucide-layout-dashboard",
-    to: "/teacher",
-    roles: ["TEACHER"],
+    label: 'Dashboard',
+    icon: 'i-lucide-layout-dashboard',
+    to: '/teacher',
+    roles: ['TEACHER'],
   },
   {
-    label: "Beranda",
-    icon: "i-lucide-house",
-    to: "/",
-    roles: ["STUDENT"],
+    label: 'Beranda',
+    icon: 'i-lucide-house',
+    to: '/',
+    roles: ['STUDENT'],
   },
   {
-    label: "Persetujuan guru",
-    icon: "i-lucide-user-check",
-    to: "/admin/teachers",
-    roles: ["ADMIN"],
+    label: 'Persetujuan guru',
+    icon: 'i-lucide-user-check',
+    to: '/admin/teachers',
+    roles: ['ADMIN'],
   },
   {
-    label: "Workspace",
-    icon: "i-lucide-file-question",
-    to: "/teacher/questions",
-    roles: ["TEACHER"],
+    label: 'Workspace',
+    icon: 'i-lucide-file-question',
+    to: '/teacher/questions',
+    roles: ['TEACHER'],
   },
   {
-    label: "Ujian",
-    icon: "i-lucide-clipboard-list",
-    to: "/teacher/exams",
-    roles: ["TEACHER"],
+    label: 'Ujian',
+    icon: 'i-lucide-clipboard-list',
+    to: '/teacher/exams',
+    roles: ['TEACHER'],
   },
-];
+]
 
 function isNavigationItemActive(to: string) {
-  const exactOnlyRoutes = ["/", "/admin", "/teacher"];
+  const exactOnlyRoutes = ['/', '/admin', '/teacher']
   return (
-    route.path === to ||
-    (!exactOnlyRoutes.includes(to) && route.path.startsWith(`${to}/`))
-  );
+    route.path === to
+    || (!exactOnlyRoutes.includes(to) && route.path.startsWith(`${to}/`))
+  )
 }
 
 const navigation = computed<NavigationMenuItem[][]>(() => [
   [
     ...navigationItems
       .filter(
-        (item) =>
-          !item.roles ||
-          item.roles.includes(currentUser.value?.role ?? "STUDENT"),
+        item =>
+          !item.roles
+          || item.roles.includes(currentUser.value?.role ?? 'STUDENT'),
       )
-      .map((item) => ({
+      .map(item => ({
         ...item,
         active:
-          typeof item.to === "string" && isNavigationItemActive(item.to),
+          typeof item.to === 'string' && isNavigationItemActive(item.to),
         class:
-          typeof item.to === "string" && isNavigationItemActive(item.to)
-            ? "text-primary before:bg-primary/10"
+          typeof item.to === 'string' && isNavigationItemActive(item.to)
+            ? 'text-primary before:bg-primary/10'
             : undefined,
       })),
   ],
-]);
+])
 
 const pageTitles: Record<string, string> = {
-  "/": "Beranda",
-  "/admin": "Dashboard admin",
-  "/teacher": "Dashboard guru",
-  "/admin/teachers": "Persetujuan guru",
-  "/teacher/questions": "Workspace",
-  "/teacher/questions/new": "Buat soal",
-  "/teacher/exams": "Ujian",
-};
+  '/': 'Beranda',
+  '/admin': 'Dashboard admin',
+  '/teacher': 'Dashboard guru',
+  '/admin/teachers': 'Persetujuan guru',
+  '/teacher/questions': 'Workspace',
+  '/teacher/questions/new': 'Buat soal',
+  '/teacher/exams': 'Ujian',
+}
 
-const pageTitle = computed(() => pageTitles[route.path] ?? "Dashboard");
+const pageTitle = computed(() => pageTitles[route.path] ?? 'Dashboard')
 const userInitials = computed(
   () =>
     currentUser.value?.name
       .split(/\s+/)
       .filter(Boolean)
       .slice(0, 2)
-      .map((name) => name.charAt(0).toUpperCase())
-      .join("") || "?",
-);
+      .map(name => name.charAt(0).toUpperCase())
+      .join('') || '?',
+)
 
 const userMenuItems = computed<DropdownMenuItem[][]>(() => [
   [
     {
-      label: currentUser.value?.name ?? "Pengguna",
-      description: currentUser.value?.email ?? "",
-      type: "label",
+      label: currentUser.value?.name ?? 'Pengguna',
+      description: currentUser.value?.email ?? '',
+      type: 'label',
     },
   ],
   [
     {
-      label: "Pengaturan profil (segera hadir)",
-      icon: "i-lucide-user-cog",
+      label: 'Pengaturan profil (segera hadir)',
+      icon: 'i-lucide-user-cog',
       disabled: true,
     },
   ],
   [
     {
-      label: "Keluar",
-      icon: "i-lucide-log-out",
-      color: "error",
+      label: 'Keluar',
+      icon: 'i-lucide-log-out',
+      color: 'error',
       onSelect: logout,
     },
   ],
-]);
+])
 
 useHead({
   bodyAttrs: {
-    class: "dashboard-page",
+    class: 'dashboard-page',
   },
-});
+})
 
 async function logout() {
-  await $fetch("/api/auth/logout", { method: "POST" });
-  await clear();
-  await navigateTo("/login");
+  await $fetch('/api/auth/logout', { method: 'POST' })
+  await clear()
+  await navigateTo('/login')
 }
 </script>
 
@@ -207,14 +207,16 @@ async function logout() {
               >
                 {{ userInitials }}
               </span>
-              <span v-if="!collapsed" class="min-w-0 flex-1 text-left">
+              <span
+                v-if="!collapsed"
+                class="min-w-0 flex-1 text-left"
+              >
                 <span class="block truncate font-medium">{{
                   currentUser?.name ?? "Memuat pengguna..."
                 }}</span>
                 <span
                   class="block truncate text-xs text-[var(--app-shell-muted)]"
-                  >{{ currentUser?.email ?? "" }}</span
-                >
+                >{{ currentUser?.email ?? "" }}</span>
               </span>
               <UIcon
                 v-if="!collapsed"
