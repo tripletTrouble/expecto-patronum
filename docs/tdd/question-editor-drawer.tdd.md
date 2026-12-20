@@ -13,16 +13,20 @@ No plan file was provided. The journeys were derived from the request to replace
 - As a teacher, I want question types presented as radio cards, so that I can compare the available formats before choosing one.
 - As a teacher, I want to insert tables in option content, so that tabular answer choices remain intact when saved.
 - As a teacher, I want to edit an existing question from Workspace in the same drawer flow as creation, so that I can update its blocks without leaving the category context.
+- As a teacher, I want the question list to stay hidden until I select a category, so that the workspace does not show an unscoped question list.
+- As a teacher, I want each question row to show its type and render inline formulas, so that I can identify and read questions directly from Workspace.
 
 ## TDD evidence
 
 ### RED
 
 - `bun run test -- test/unit/question-editor-blocks.test.ts` initially failed with `TypeError: questionEditTitle is not a function` after the edit-title test was added.
+- The added question-type badge test initially failed with `TypeError: questionTypeLabel is not a function`.
 
 ### GREEN
 
-- `bun run test -- test/unit/question-editor-blocks.test.ts` passed with 4 tests.
+- `bun run test -- test/unit/question-editor-blocks.test.ts` passed with 5 tests.
+- `bun run test` passed with 394 tests and 8 skipped tests.
 - `bun run typecheck` passed.
 - `git diff --check` passed.
 - Manual E2E in the right browser at `/teacher/questions` verified category selection, the drawer title `Buat soal di Matematika - Aljabar`, the full question editor dialog, the full option editor dialog, and rendered question/option preview blocks after saving.
@@ -30,6 +34,7 @@ No plan file was provided. The journeys were derived from the request to replace
 - Manual E2E verified question type cards update the selected type and answer controls, the question block fills the column height, and the explanation and preview controls are hidden.
 - Manual E2E verified the option editor exposes table controls and retains an inserted table after saving and reopening the option.
 - Manual E2E at `/teacher/questions` opened the first question's `Ubah` action without navigation, showed `Ubah soal di Matematika - Alajabar`, loaded the existing question and options, saved edited question and option blocks, closed the drawer, and showed the updated question preview in the workspace.
+- Manual E2E verified that the question section is absent before a category is selected, then shows type badges and a rendered `1/4 + 2/3` formula after selecting `Matematika > Alajabar`.
 
 ## Test specification
 
@@ -45,6 +50,9 @@ No plan file was provided. The journeys were derived from the request to replace
 | 8 | The question block fills the column and temporary explanation/preview controls are absent. | Right-side browser | E2E/manual | PASS |
 | 9 | Option content keeps table markup and cell attributes through sanitization. | `test/unit/rich-text-editor-utils.test.ts` and `test/unit/question-validation.test.ts` | Unit | PASS |
 | 10 | Existing questions open in the creation-equivalent drawer, preserve their content, and save block edits back to Workspace. | Right-side browser at `/teacher/questions` | E2E/manual | PASS |
+| 11 | The question card is hidden without a selected category. | Right-side browser at `/teacher/questions` | E2E/manual | PASS |
+| 12 | Question rows show localized type badges. | `test/unit/question-editor-blocks.test.ts` and right-side browser | Unit + E2E/manual | PASS |
+| 13 | Inline LaTeX in question bodies renders as KaTeX in the list. | `test/unit/math-renderer.test.ts` and right-side browser | Unit + E2E/manual | PASS |
 
 ## Coverage and known gaps
 

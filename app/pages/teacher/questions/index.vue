@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import QuestionPreview from '../../../components/teacher/questions/QuestionPreview.vue'
 import QuestionEditor from '../../../components/teacher/questions/QuestionEditor.vue'
+import { createSanitizer } from '#shared/question-validation'
 import {
   isEditableQuestionType,
   questionEditTitle,
   questionEditorTitle,
+  questionTypeLabel,
 } from '../../../components/teacher/questions/question-editor-utils'
 import type {
   QuestionForm,
@@ -17,6 +19,7 @@ import {
   getCategoryPath,
   hideCollapsedCategoryOptions,
 } from '../../../utils/category-tree'
+import { renderRichText } from '../../../utils/rich-text-renderer'
 
 definePageMeta({ layout: 'dashboard' })
 useHead({ title: 'Workspace - Expecto Patronum' })
@@ -95,6 +98,8 @@ const collapsedCategoryIds = ref<Set<string>>(new Set())
 let requestGeneration = 0
 
 const dateFormatter = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' })
+const config = useRuntimeConfig()
+const questionSanitizer = createSanitizer({ mediaPublicUrlPrefix: config.public.mediaPublicUrlPrefix })
 
 const categoryPath = computed(() =>
   getCategoryPath(categories.value, selectedCategoryId.value),
@@ -152,6 +157,10 @@ function errorMessageFrom(error: unknown, fallback: string) {
 
 function formatDate(value: string) {
   return dateFormatter.format(new Date(value))
+}
+
+function questionBodyHtml(question: Question) {
+  return renderRichText(questionSanitizer.body(question.body))
 }
 
 function currentCategoryName() {
@@ -436,6 +445,8 @@ watch([search, type], () => {
 await loadWorkspace()
 </script>
 
+<!-- Question bodies are sanitized before rendering rich text and LaTeX. -->
+<!-- eslint-disable vue/no-v-html -->
 <template>
   <section class="min-h-full">
     <div class="mx-auto max-w-6xl space-y-8">
@@ -637,7 +648,10 @@ await loadWorkspace()
         </p>
       </section>
 
-      <section aria-labelledby="question-heading">
+      <section
+        v-if="selectedCategoryId"
+        aria-labelledby="question-heading"
+      >
         <div
           class="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
         >
@@ -671,8 +685,8 @@ await loadWorkspace()
               v-model="type"
               :items="[
                 { label: 'Semua jenis', value: undefined },
-                { label: 'Pilihan tunggal', value: 'SINGLE' },
-                { label: 'Pilihan ganda', value: 'MULTIPLE' },
+                { label: 'Pilihan ganda', value: 'SINGLE' },
+                { label: 'Pilihan ganda complex', value: 'MULTIPLE' },
                 { label: 'Mencocokkan', value: 'MATCHING' },
                 { label: 'Benar atau Salah', value: 'TRUE_FALSE' },
               ]"
@@ -702,17 +716,24 @@ await loadWorkspace()
             :key="question.id"
             class="flex items-center gap-3 px-3 py-4 sm:px-4"
           >
-            <UIcon
-              name="i-lucide-file-question"
-              class="size-5 shrink-0 text-indigo-100"
-              aria-hidden="true"
-            />
+            <UBadge
+              color="primary"
+              variant="soft"
+              size="sm"
+              class="shrink-0"
+            >
+              {{ questionTypeLabel(question.type) }}
+            </UBadge>
             <button
               type="button"
-              class="min-w-0 flex-1 truncate text-left text-sm text-indigo-50 hover:text-white"
+              class="rich-text-rendered min-w-0 flex-1 truncate text-left text-sm text-indigo-50 hover:text-white"
               @click="previewQuestion(question)"
             >
-              {{ question.bodyText || "Pertanyaan tanpa teks" }}
+              <span
+                v-if="question.body"
+                v-html="questionBodyHtml(question)"
+              />
+              <span v-else>Pertanyaan tanpa teks</span>
             </button>
             <span class="hidden shrink-0 text-xs text-indigo-200 sm:inline">{{
               formatDate(question.updatedAt)
@@ -953,3 +974,4 @@ await loadWorkspace()
     </UModal>
   </section>
 </template>
+<!-- eslint-enable vue/no-v-html -->

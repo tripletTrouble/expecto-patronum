@@ -8,6 +8,7 @@ import {
   createEmptyQuestion,
   emptyFieldErrors,
   optionEditorTitle,
+  optionLabel,
   questionToForm,
   switchQuestionType,
   validateQuestionForm,
@@ -60,8 +61,8 @@ const editingOptionDialogTitle = computed(() => {
 })
 
 const questionTypeItems = [
-  { label: 'Pilihan tunggal', value: 'SINGLE', description: 'Satu jawaban benar' },
-  { label: 'Pilihan ganda', value: 'MULTIPLE', description: 'Beberapa jawaban benar' },
+  { label: 'Pilihan ganda', value: 'SINGLE', description: 'Satu jawaban benar' },
+  { label: 'Pilihan ganda complex', value: 'MULTIPLE', description: 'Beberapa jawaban benar' },
   { label: 'Mencocokkan', value: 'MATCHING', description: 'Pasangkan item kiri dan kanan' },
   { label: 'Benar atau Salah', value: 'TRUE_FALSE', description: 'Nilai setiap pernyataan' },
 ]
@@ -396,7 +397,7 @@ function submit() {
           >
             <div class="flex items-start gap-3">
               <span class="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-sm font-semibold text-indigo-100">
-                {{ index + 1 }}
+                {{ optionLabel(index) }}
               </span>
               <div class="min-w-0 flex-1">
                 <div
@@ -446,7 +447,7 @@ function submit() {
                       :name="form.type === 'SINGLE' ? 'correct-option' : `correct-option-${index}`"
                       :type="form.type === 'SINGLE' ? 'radio' : 'checkbox'"
                       :checked="option.isCorrect"
-                      :aria-label="`Jawaban benar opsi ${index + 1}`"
+                      :aria-label="`Jawaban benar opsi ${optionLabel(index)}`"
                       @change="setCorrect(index, ($event.target as HTMLInputElement).checked)"
                     >
                     Jawaban benar
@@ -467,7 +468,7 @@ function submit() {
                   variant="ghost"
                   size="sm"
                   icon="i-lucide-pencil"
-                  :aria-label="`Edit ${form.type === 'TRUE_FALSE' ? 'pernyataan' : 'opsi'} ${index + 1}`"
+                  :aria-label="`Edit ${form.type === 'TRUE_FALSE' ? 'pernyataan' : 'opsi'} ${optionLabel(index)}`"
                   @click="openOptionEditor(index)"
                 />
                 <UButton
@@ -476,7 +477,7 @@ function submit() {
                   color="error"
                   variant="ghost"
                   :disabled="form.options.length <= 2"
-                  :aria-label="`Hapus ${form.type === 'TRUE_FALSE' ? 'pernyataan' : 'opsi'} ${index + 1}`"
+                  :aria-label="`Hapus ${form.type === 'TRUE_FALSE' ? 'pernyataan' : 'opsi'} ${optionLabel(index)}`"
                   @click="removeOption(index)"
                 />
               </div>

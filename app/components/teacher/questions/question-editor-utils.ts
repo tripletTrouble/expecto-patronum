@@ -41,6 +41,24 @@ export function isEditableQuestionType(type: string): type is EditableQuestionTy
   return type === 'SINGLE' || type === 'MULTIPLE' || type === 'MATCHING' || type === 'TRUE_FALSE'
 }
 
+export function questionTypeLabel(type: EditableQuestionType) {
+  if (type === 'MULTIPLE') return 'Pilihan ganda complex'
+  if (type === 'MATCHING') return 'Mencocokkan'
+  if (type === 'TRUE_FALSE') return 'Benar atau Salah'
+  return 'Pilihan ganda'
+}
+
+export function optionLabel(index: number) {
+  let value = index + 1
+  let label = ''
+  while (value > 0) {
+    const remainder = (value - 1) % 26
+    label = String.fromCharCode(65 + remainder) + label
+    value = Math.floor((value - 1) / 26)
+  }
+  return label
+}
+
 export function questionEditorTitle(categoryPath: string[]) {
   const path = categoryPath.filter(Boolean).join(' - ')
   return path ? `Buat soal di ${path}` : 'Buat soal'

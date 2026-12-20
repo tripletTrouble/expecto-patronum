@@ -93,10 +93,10 @@ function messageFrom(error: unknown, fallback: string) {
 }
 
 function typeLabel(type: QuestionType) {
-  if (type === 'MULTIPLE') return 'Pilihan ganda'
+  if (type === 'MULTIPLE') return 'Pilihan ganda complex'
   if (type === 'MATCHING') return 'Mencocokkan'
   if (type === 'TRUE_FALSE') return 'Benar atau Salah'
-  return 'Pilihan tunggal'
+  return 'Pilihan ganda'
 }
 
 function selectedIds() {

@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { createPlayerContentRenderer } from './player-content'
 import { calculateMatchingLines, connectMatchingPair, normalizeMatchingPairs, removeMatchingPair, type MatchingPair } from './matching-pairs'
+import { optionLabel } from '../teacher/questions/question-editor-utils'
 import type { ClientExamQuestion, QuestionAnswer } from './question-player'
 
 const props = defineProps<{
@@ -202,7 +203,7 @@ onBeforeUnmount(() => {
           <span
             class="shrink-0 text-sm font-semibold text-cyan-200"
             aria-hidden="true"
-          >{{ index + 1 }}</span>
+          >{{ optionLabel(index) }}</span>
           <span
             :id="`matching-left-${question.id}-${option.id}`"
             class="rich-text-rendered min-w-0 flex-1"
@@ -234,7 +235,7 @@ onBeforeUnmount(() => {
           <span
             class="shrink-0 text-sm font-semibold text-cyan-200"
             aria-hidden="true"
-          >{{ index + 1 }}</span>
+          >{{ optionLabel(index) }}</span>
           <span
             :id="`matching-right-${question.id}-${option.id}`"
             class="rich-text-rendered min-w-0 flex-1"
