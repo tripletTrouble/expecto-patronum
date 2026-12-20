@@ -520,7 +520,7 @@ function submit() {
   <UModal
     v-model:open="isQuestionEditorOpen"
     title="Edit pertanyaan"
-    :ui="{ content: 'sm:max-w-3xl' }"
+    :ui="{ overlay: 'z-[70]', content: 'z-[80] sm:max-w-3xl' }"
   >
     <template #body>
       <RichTextEditor
@@ -551,7 +551,7 @@ function submit() {
   <UModal
     v-model:open="isOptionEditorOpen"
     :title="editingOptionDialogTitle"
-    :ui="{ content: 'sm:max-w-3xl' }"
+    :ui="{ overlay: 'z-[70]', content: 'z-[80] sm:max-w-3xl' }"
     @after:leave="editingOptionIndex = null"
   >
     <template #body>
