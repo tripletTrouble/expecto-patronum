@@ -64,9 +64,24 @@ function setAnswer(statementId: string, value: boolean) {
       <table class="w-full table-fixed border-collapse text-left">
         <thead class="bg-[var(--app-shell-bg)] text-sm font-medium text-[var(--app-shell-text)]">
           <tr>
-            <th scope="col" class="p-3">Pernyataan</th>
-            <th scope="col" class="w-20 p-2 text-center sm:w-24 sm:p-3">Benar</th>
-            <th scope="col" class="w-20 p-2 text-center sm:w-24 sm:p-3">Salah</th>
+            <th
+              scope="col"
+              class="p-3"
+            >
+              Pernyataan
+            </th>
+            <th
+              scope="col"
+              class="w-20 p-2 text-center sm:w-24 sm:p-3"
+            >
+              Benar
+            </th>
+            <th
+              scope="col"
+              class="w-20 p-2 text-center sm:w-24 sm:p-3"
+            >
+              Salah
+            </th>
           </tr>
         </thead>
         <tbody>
