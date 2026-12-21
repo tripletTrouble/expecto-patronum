@@ -53,6 +53,9 @@ export default defineEventHandler(async (event) => {
       if (error.code === 'NOT_FOUND') throw notFound()
       if (error.code === 'TOO_EARLY') throw createError({ statusCode: 409, statusMessage: 'Conflict', message: error.message })
     }
+    console.error('exam submit failed', error instanceof Error
+      ? { name: error.name, message: error.message }
+      : { name: 'UnknownError' })
     throw createError({ statusCode: 500, statusMessage: 'Internal Server Error', message: 'Ujian gagal dikirim' })
   }
 })

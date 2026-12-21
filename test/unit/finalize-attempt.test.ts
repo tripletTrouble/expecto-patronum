@@ -49,6 +49,23 @@ beforeEach(() => {
 })
 
 describe('finalizeAttempt', () => {
+  it('retries driver adapter transaction write conflicts', async () => {
+    transaction
+      .mockRejectedValueOnce({
+        name: 'DriverAdapterError',
+        cause: { kind: 'TransactionWriteConflict', originalCode: '40001' },
+      })
+      .mockImplementationOnce((callback: (tx: unknown) => unknown) => callback({
+        attempt: { findUnique: findUniqueAttempt, findFirst: findFirstAttempt, updateMany: updateAttempt },
+        answer: { updateMany: updateAnswers },
+      }))
+
+    await expect(finalizeAttempt({ code: 'abcd2345', reason: 'submitted', studentId: 'student-1', now })).resolves.toMatchObject({
+      status: 'SUBMITTED', score: 1, maxScore: 1,
+    })
+    expect(transaction).toHaveBeenCalledTimes(2)
+  })
+
   it('submits and grades the saved snapshot in one transaction', async () => {
     await expect(finalizeAttempt({ code: 'abcd2345', reason: 'submitted', studentId: 'student-1', now })).resolves.toEqual({
       status: 'SUBMITTED', score: 1, maxScore: 1, percentage: 100,
