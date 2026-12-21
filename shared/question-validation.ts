@@ -49,8 +49,7 @@ function isAllowedMediaSource(source: string, mediaPublicUrlPrefix: string) {
   }
 }
 
-function hasInvalidActiveMediaSource(html: string) {
-  const prefix = getDefaultMediaPublicUrlPrefix()
+function hasInvalidActiveMediaSource(html: string, prefix = getDefaultMediaPublicUrlPrefix()) {
   return [...html.matchAll(/<img\b[^>]*\bsrc=["']([^"']*)["'][^>]*>/gi)]
     .some(match => match[1]?.startsWith(prefix) && !isAllowedMediaSource(match[1], prefix))
 }
@@ -197,90 +196,96 @@ function hasText(html: string) {
   return toPlainText(html).length > 0 || /<img\b[^>]*>/i.test(html)
 }
 
-const richText = z.string().max(QUESTION_BODY_MAX_LENGTH, 'Teks soal terlalu panjang')
-const optionText = z.string().max(QUESTION_OPTION_MAX_LENGTH, 'Teks opsi terlalu panjang')
-const nonEmptyRichText = richText
-  .refine(value => !hasInvalidActiveMediaSource(value) && !hasInvalidFormula(value) && hasText(sanitizer.body(value)), 'Isi soal wajib diisi')
-  .transform(value => sanitizer.body(value))
-const nonEmptyOptionText = optionText
-  .refine(value => !hasInvalidActiveMediaSource(value) && !hasInvalidFormula(value) && hasText(sanitizer.option(value)), 'Teks opsi wajib diisi')
-  .transform(value => sanitizer.option(value))
-
 const commonQuestionFields = {
   categoryId: z.string().cuid('Kategori tidak valid'),
   explanation: z.string().max(QUESTION_BODY_MAX_LENGTH, 'Penjelasan terlalu panjang').refine(value => !/<[^>]+>/.test(value), 'Penjelasan harus berupa teks biasa').optional(),
 } as const
 
-const singleSchema = z.object({
-  ...commonQuestionFields,
-  type: z.literal('SINGLE'),
-  body: nonEmptyRichText,
-  options: z.array(z.object({ text: nonEmptyOptionText, isCorrect: z.boolean() }).strict())
-    .min(2, 'Soal pilihan tunggal harus memiliki minimal 2 opsi')
-    .superRefine((options, context) => {
-      if (options.filter(option => option.isCorrect).length !== 1) {
-        context.addIssue({ code: 'custom', message: 'Soal pilihan tunggal harus memiliki tepat 1 jawaban benar' })
-      }
-    }),
-}).strict()
+export function createQuestionSchema(config: SanitizerConfig = {}) {
+  const configuredSanitizer = createSanitizer(config)
+  const mediaPublicUrlPrefix = config.mediaPublicUrlPrefix ?? getDefaultMediaPublicUrlPrefix()
+  const richText = z.string().max(QUESTION_BODY_MAX_LENGTH, 'Teks soal terlalu panjang')
+  const optionText = z.string().max(QUESTION_OPTION_MAX_LENGTH, 'Teks opsi terlalu panjang')
+  const nonEmptyRichText = richText
+    .refine(value => !hasInvalidActiveMediaSource(value, mediaPublicUrlPrefix) && !hasInvalidFormula(value) && hasText(configuredSanitizer.body(value)), 'Isi soal wajib diisi')
+    .transform(value => configuredSanitizer.body(value))
+  const nonEmptyOptionText = optionText
+    .refine(value => !hasInvalidActiveMediaSource(value, mediaPublicUrlPrefix) && !hasInvalidFormula(value) && hasText(configuredSanitizer.option(value)), 'Teks opsi wajib diisi')
+    .transform(value => configuredSanitizer.option(value))
 
-const multipleSchema = z.object({
-  ...commonQuestionFields,
-  type: z.literal('MULTIPLE'),
-  body: nonEmptyRichText,
-  options: z.array(z.object({ text: nonEmptyOptionText, isCorrect: z.boolean() }).strict())
-    .min(2, 'Soal pilihan ganda harus memiliki minimal 2 opsi')
-    .superRefine((options, context) => {
-      if (!options.some(option => option.isCorrect)) {
-        context.addIssue({ code: 'custom', message: 'Soal pilihan ganda harus memiliki minimal 1 jawaban benar' })
-      }
-    }),
-}).strict()
+  const singleSchema = z.object({
+    ...commonQuestionFields,
+    type: z.literal('SINGLE'),
+    body: nonEmptyRichText,
+    options: z.array(z.object({ text: nonEmptyOptionText, isCorrect: z.boolean() }).strict())
+      .min(2, 'Soal pilihan tunggal harus memiliki minimal 2 opsi')
+      .superRefine((options, context) => {
+        if (options.filter(option => option.isCorrect).length !== 1) {
+          context.addIssue({ code: 'custom', message: 'Soal pilihan tunggal harus memiliki tepat 1 jawaban benar' })
+        }
+      }),
+  }).strict()
 
-const trueFalseSchema = z.object({
-  ...commonQuestionFields,
-  type: z.literal('TRUE_FALSE'),
-  body: nonEmptyRichText,
-  options: z.array(z.object({ text: nonEmptyOptionText, isCorrect: z.boolean() }).strict())
-    .min(2, 'Soal benar atau salah harus memiliki minimal 2 pernyataan')
-    .max(8, 'Soal benar atau salah harus memiliki maksimal 8 pernyataan')
-    .superRefine((options, context) => {
-      const signatures = options.map(option => trueFalseSignature(option.text))
-      if (new Set(signatures).size !== signatures.length) {
-        context.addIssue({ code: 'custom', message: 'Pernyataan benar atau salah tidak boleh duplikat' })
-      }
-    }),
-}).strict()
+  const multipleSchema = z.object({
+    ...commonQuestionFields,
+    type: z.literal('MULTIPLE'),
+    body: nonEmptyRichText,
+    options: z.array(z.object({ text: nonEmptyOptionText, isCorrect: z.boolean() }).strict())
+      .min(2, 'Soal pilihan ganda harus memiliki minimal 2 opsi')
+      .superRefine((options, context) => {
+        if (!options.some(option => option.isCorrect)) {
+          context.addIssue({ code: 'custom', message: 'Soal pilihan ganda harus memiliki minimal 1 jawaban benar' })
+        }
+      }),
+  }).strict()
 
-const matchingSchema = z.object({
-  ...commonQuestionFields,
-  type: z.literal('MATCHING'),
-  body: nonEmptyRichText,
-  options: z.array(z.object({
-    text: nonEmptyOptionText,
-    side: z.enum(['LEFT', 'RIGHT'], { error: 'Sisi pasangan tidak valid' }),
-    matchKey: z.string().trim().min(1, 'Pasangan wajib diisi'),
-    isCorrect: z.boolean().optional(),
-  }).strict())
-    .min(4, 'Soal mencocokkan harus memiliki minimal 2 pasangan')
-    .superRefine((options, context) => {
-      const left = options.filter(option => option.side === 'LEFT')
-      const right = options.filter(option => option.side === 'RIGHT')
-      if (left.length < 2 || right.length < 2) {
-        context.addIssue({ code: 'custom', message: 'Soal mencocokkan harus memiliki minimal 2 pasangan' })
-      }
-      if (left.some(option => !right.some(candidate => candidate.matchKey === option.matchKey))) {
-        context.addIssue({ code: 'custom', message: 'Setiap item kiri harus memiliki pasangan kanan' })
-      }
-      const leftKeys = left.map(option => option.matchKey)
-      const rightKeys = right.map(option => option.matchKey)
-      if (new Set(leftKeys).size !== left.length || new Set(rightKeys).size !== right.length || left.length !== right.length) {
-        context.addIssue({ code: 'custom', message: 'Setiap item harus memiliki tepat satu pasangan' })
-      }
-    }),
-}).strict()
+  const trueFalseSchema = z.object({
+    ...commonQuestionFields,
+    type: z.literal('TRUE_FALSE'),
+    body: nonEmptyRichText,
+    options: z.array(z.object({ text: nonEmptyOptionText, isCorrect: z.boolean() }).strict())
+      .min(2, 'Soal benar atau salah harus memiliki minimal 2 pernyataan')
+      .max(8, 'Soal benar atau salah harus memiliki maksimal 8 pernyataan')
+      .superRefine((options, context) => {
+        const signatures = options.map(option => trueFalseSignature(option.text))
+        if (new Set(signatures).size !== signatures.length) {
+          context.addIssue({ code: 'custom', message: 'Pernyataan benar atau salah tidak boleh duplikat' })
+        }
+      }),
+  }).strict()
 
-export const questionSchema = z.discriminatedUnion('type', [singleSchema, multipleSchema, trueFalseSchema, matchingSchema])
+  const matchingSchema = z.object({
+    ...commonQuestionFields,
+    type: z.literal('MATCHING'),
+    body: nonEmptyRichText,
+    options: z.array(z.object({
+      text: nonEmptyOptionText,
+      side: z.enum(['LEFT', 'RIGHT'], { error: 'Sisi pasangan tidak valid' }),
+      matchKey: z.string().trim().min(1, 'Pasangan wajib diisi'),
+      isCorrect: z.boolean().optional(),
+    }).strict())
+      .min(4, 'Soal mencocokkan harus memiliki minimal 2 pasangan')
+      .superRefine((options, context) => {
+        const left = options.filter(option => option.side === 'LEFT')
+        const right = options.filter(option => option.side === 'RIGHT')
+        if (left.length < 2 || right.length < 2) {
+          context.addIssue({ code: 'custom', message: 'Soal mencocokkan harus memiliki minimal 2 pasangan' })
+        }
+        if (left.some(option => !right.some(candidate => candidate.matchKey === option.matchKey))) {
+          context.addIssue({ code: 'custom', message: 'Setiap item kiri harus memiliki pasangan kanan' })
+        }
+        const leftKeys = left.map(option => option.matchKey)
+        const rightKeys = right.map(option => option.matchKey)
+        if (new Set(leftKeys).size !== left.length || new Set(rightKeys).size !== right.length || left.length !== right.length) {
+          context.addIssue({ code: 'custom', message: 'Setiap item harus memiliki tepat satu pasangan' })
+        }
+      }),
+  }).strict()
+
+  return z.discriminatedUnion('type', [singleSchema, multipleSchema, trueFalseSchema, matchingSchema])
+}
+
+export const questionSchema = createQuestionSchema()
 
 export type QuestionInput = z.infer<typeof questionSchema>
 
