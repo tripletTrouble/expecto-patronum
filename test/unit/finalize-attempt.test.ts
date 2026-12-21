@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { FINALIZE_GRACE_MS, finalizeAttempt } from '../../server/utils/finalize-attempt'
+import { FINALIZE_GRACE_MS, FINALIZE_TRANSACTION_TIMEOUT_MS, finalizeAttempt } from '../../server/utils/finalize-attempt'
 
 const { findFirstExam, transaction, findUniqueAttempt, findFirstAttempt, updateAttempt, updateAnswers } = vi.hoisted(() => ({
   findFirstExam: vi.fn(),
@@ -72,6 +72,7 @@ describe('finalizeAttempt', () => {
     })
 
     expect(transaction).toHaveBeenCalledTimes(1)
+    expect(transaction).toHaveBeenCalledWith(expect.any(Function), { timeout: FINALIZE_TRANSACTION_TIMEOUT_MS })
     expect(updateAttempt).toHaveBeenCalledWith(expect.objectContaining({
       where: { id: 'attempt-1', status: 'IN_PROGRESS' },
       data: expect.objectContaining({ status: 'SUBMITTED', submittedAt: now, score: 1, maxScore: 1 }),

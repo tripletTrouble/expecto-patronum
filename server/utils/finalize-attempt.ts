@@ -8,6 +8,7 @@ import type { ExamSnapshot } from './exam-snapshot'
 import { prisma } from './prisma'
 
 export const FINALIZE_GRACE_MS = 5_000
+export const FINALIZE_TRANSACTION_TIMEOUT_MS = 15_000
 
 export type FinalizeReason = 'submitted' | 'expired'
 
@@ -154,7 +155,7 @@ export async function finalizeAttempt(input: FinalizeAttemptInput): Promise<Fina
     }
 
     return result(finalStatus, gradeResult.score, gradeResult.maxScore)
-  })
+  }, { timeout: FINALIZE_TRANSACTION_TIMEOUT_MS })
 
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
