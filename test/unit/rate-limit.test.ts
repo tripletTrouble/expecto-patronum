@@ -72,6 +72,16 @@ describe('authentication rate limiting', () => {
     expect(transaction).toHaveBeenCalledTimes(2)
   })
 
+  it('retries driver adapter transaction write conflicts', async () => {
+    transaction.mockRejectedValueOnce({
+      name: 'DriverAdapterError',
+      cause: { kind: 'TransactionWriteConflict', originalCode: '40001' },
+    })
+
+    await expect(enforceRateLimit({} as never, 'login', 'user@example.test')).resolves.toBeUndefined()
+    expect(transaction).toHaveBeenCalledTimes(2)
+  })
+
   it('returns a controlled error after repeated serialization conflicts', async () => {
     transaction.mockRejectedValue(new Prisma.PrismaClientKnownRequestError('Serialization conflict', {
       code: 'P2034', clientVersion: '7.10.1',

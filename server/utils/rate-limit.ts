@@ -53,6 +53,18 @@ function getClientIp(event: H3Event): string | undefined {
   return ip && isIP(ip) > 0 ? ip : undefined
 }
 
+function isSerializationConflict(error: unknown): boolean {
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') return true
+  if (!error || typeof error !== 'object' || !('cause' in error)) return false
+
+  const cause = error.cause
+  if (!cause || typeof cause !== 'object') return false
+  const details = cause as Record<string, unknown>
+  return details.kind === 'TransactionWriteConflict'
+    || details.originalCode === '40001'
+    || details.originalCode === '40P01'
+}
+
 async function consumeOnce(key: string, limit: number, windowMs: number, now: Date): Promise<boolean> {
   const windowStart = new Date(now.getTime() - (now.getTime() % windowMs))
 
@@ -86,9 +98,7 @@ async function consume(key: string, limit: number, windowMs: number, now: Date):
       return await consumeOnce(key, limit, windowMs, now)
     }
     catch (error) {
-      if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2034') {
-        throw error
-      }
+      if (!isSerializationConflict(error)) throw error
       if (attempt === 2) {
         throw new RateLimitUnavailableError()
       }
