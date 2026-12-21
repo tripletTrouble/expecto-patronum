@@ -1,4 +1,4 @@
-import { questionSchema, sanitizeQuestion, toPlainText } from '#shared/question-validation'
+import { createQuestionSchema, sanitizeQuestion, toPlainText } from '#shared/question-validation'
 
 export type EditableQuestionType = 'SINGLE' | 'MULTIPLE' | 'MATCHING' | 'TRUE_FALSE'
 
@@ -125,9 +125,10 @@ export function validateQuestionForm(form: QuestionForm) {
   const input = form.type === 'MATCHING'
     ? form
     : { ...form, options: form.options.map(({ text, isCorrect }) => ({ text, isCorrect })) }
-  const result = questionSchema.safeParse(input)
+  const mediaPublicUrlPrefix = getEditorMediaPublicUrlPrefix()
+  const result = createQuestionSchema(mediaPublicUrlPrefix ? { mediaPublicUrlPrefix } : {}).safeParse(input)
   if (result.success) {
-    const sanitized = sanitizeQuestion(result.data)
+    const sanitized = sanitizeQuestion(result.data, mediaPublicUrlPrefix ? { mediaPublicUrlPrefix } : {})
     return {
       success: true as const,
       data: {
@@ -155,6 +156,18 @@ export function validateQuestionForm(form: QuestionForm) {
 
   if (!errors.body && form.body && !toPlainText(form.body)) errors.body = 'Isi soal wajib diisi'
   return { success: false as const, errors }
+}
+
+function getEditorMediaPublicUrlPrefix() {
+  try {
+    const config = useRuntimeConfig()
+    const prefix = config.public?.mediaPublicUrlPrefix
+    return typeof prefix === 'string' && prefix.length > 0 ? prefix : undefined
+  }
+  catch {
+    // Unit tests run outside Nuxt's runtime context.
+    return undefined
+  }
 }
 
 export function emptyFieldErrors(): QuestionFieldErrors {

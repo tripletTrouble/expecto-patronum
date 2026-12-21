@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   QUESTION_BODY_MAX_LENGTH,
   QUESTION_OPTION_MAX_LENGTH,
+  createQuestionSchema,
   createSanitizer,
   questionSchema,
   sanitizeQuestion,
@@ -60,6 +61,16 @@ describe('question schema', () => {
       expect(sanitized.body).toBe('<span data-type="math" data-latex="x^2"></span>')
       expect(sanitized.bodyText).toContain('x^2')
     }
+  })
+
+  it('keeps images when the configured public media prefix is external', () => {
+    const prefix = 'https://storage.example.test/object/public/media/'
+    const result = createQuestionSchema({ mediaPublicUrlPrefix: prefix }).safeParse(single({
+      body: `<p>Soal</p><img src="${prefix}abcdefghijklmnopqrstuvwxyz123456.webp" alt="gambar">`,
+    }))
+
+    expect(result.success).toBe(true)
+    if (result.success) expect(result.data.body).toContain(`${prefix}abcdefghijklmnopqrstuvwxyz123456.webp`)
   })
 
   it('preserves formula sources in body and option round trips', () => {

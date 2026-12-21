@@ -228,7 +228,13 @@ async function insertImage(file: File) {
   isUploading.value = true
   try {
     const uploaded = await uploadImage(file, uploadState.value)
-    const alt = window.prompt('Teks alternatif (opsional)', '')?.trim() ?? ''
+    let alt = ''
+    try {
+      alt = window.prompt('Teks alternatif (opsional)', '')?.trim() ?? ''
+    }
+    catch {
+      // Some browsers block page prompts; an empty alt text is still valid for an optional description.
+    }
     editor.value?.chain().focus().insertContent({ type: 'uploadedImage', attrs: { src: uploaded.url, alt } }).run()
   }
   catch {
