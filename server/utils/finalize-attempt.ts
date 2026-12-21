@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 
-import type { Prisma } from '../../prisma/generated/prisma/client'
+import { Prisma } from '../../prisma/generated/prisma/client'
 
 import { normalizeExamCode } from './exam-code'
 import { gradeAttempt, toPercentage, type AttemptGrade } from './grading'
@@ -58,6 +58,18 @@ function hashToken(token: string) {
   return createHash('sha256').update(token).digest('hex')
 }
 
+function isSerializationConflict(error: unknown): boolean {
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') return true
+  if (!error || typeof error !== 'object' || !('cause' in error)) return false
+
+  const cause = error.cause
+  if (!cause || typeof cause !== 'object') return false
+  const details = cause as Record<string, unknown>
+  return details.kind === 'TransactionWriteConflict'
+    || details.originalCode === '40001'
+    || details.originalCode === '40P01'
+}
+
 function result(status: 'SUBMITTED' | 'EXPIRED', score: number | null, maxScore: number | null): FinalizedAttempt {
   const safeScore = score ?? 0
   const safeMaxScore = maxScore ?? 0
@@ -84,7 +96,7 @@ export async function finalizeAttempt(input: FinalizeAttemptInput): Promise<Fina
   if (!exam) throw new FinalizeAttemptError('NOT_FOUND', 'Ujian atau percobaan tidak ditemukan')
 
   const now = input.now ?? new Date()
-  return prisma.$transaction(async (transaction) => {
+  const finalize = () => prisma.$transaction(async (transaction) => {
     const attempt = input.studentId
       ? await transaction.attempt.findUnique({ where: { examId_userId: { examId: exam.id, userId: input.studentId } }, select: attemptLookupSelect })
       : input.cookieToken
@@ -143,4 +155,16 @@ export async function finalizeAttempt(input: FinalizeAttemptInput): Promise<Fina
 
     return result(finalStatus, gradeResult.score, gradeResult.maxScore)
   })
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await finalize()
+    }
+    catch (error: unknown) {
+      if (!isSerializationConflict(error) || attempt === 2) throw error
+      await new Promise(resolve => setTimeout(resolve, 25 * (attempt + 1)))
+    }
+  }
+
+  throw new Error('Attempt finalization retries exhausted')
 }
