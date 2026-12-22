@@ -33,6 +33,7 @@ type ExamDetail = ExamSettings & {
 }
 const route = useRoute()
 const examId = String(route.params.id)
+const isResultsRoute = computed(() => route.path.includes('/results'))
 const exam = ref<ExamDetail | null>(null)
 const isLoading = ref(true)
 const isSubmitting = ref(false)
@@ -240,12 +241,18 @@ async function confirmPublication() {
   }
 }
 
-await loadExam()
-if (exam.value) await loadQuestionBank()
+if (!isResultsRoute.value) {
+  await loadExam()
+  if (exam.value) await loadQuestionBank()
+}
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-3xl space-y-5">
+  <NuxtPage v-if="isResultsRoute" />
+  <section
+    v-else
+    class="mx-auto w-full max-w-3xl space-y-5"
+  >
     <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div>
         <p class="text-sm text-primary">

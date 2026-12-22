@@ -19,6 +19,7 @@ type ResultResponse = {
 
 const route = useRoute()
 const examId = String(route.params.id)
+const isDetailRoute = computed(() => Boolean(route.params.attemptId))
 const page = ref(1)
 const pageSize = 20
 const exam = ref<ResultResponse['exam'] | null>(null)
@@ -74,11 +75,15 @@ function changePage(nextPage: number) {
 
 useHead(() => ({ title: exam.value ? `Hasil ${exam.value.title} - Expecto Patronum` : 'Hasil ujian - Expecto Patronum' }))
 
-await loadResults()
+if (!isDetailRoute.value) await loadResults()
 </script>
 
 <template>
-  <div class="space-y-6 p-4 sm:p-6">
+  <NuxtPage v-if="isDetailRoute" />
+  <div
+    v-else
+    class="space-y-6 p-4 sm:p-6"
+  >
     <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div>
         <NuxtLink
