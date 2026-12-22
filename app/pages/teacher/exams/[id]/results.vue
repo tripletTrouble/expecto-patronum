@@ -8,6 +8,7 @@ type Result = {
   score: number | null
   maxScore: number | null
   percentage: number | null
+  predicate: 'Kurang' | 'Memadai' | 'Baik' | 'Istimewa' | null
   finishedAt: string
 }
 
@@ -47,6 +48,16 @@ function scoreLabel(result: Result) {
 
 function formatDate(value: string) {
   return dateFormatter.format(new Date(value))
+}
+
+function rankFor(index: number) {
+  return (page.value - 1) * pageSize + index + 1
+}
+
+function rankColor(rank: number) {
+  if (rank === 1) return 'text-amber-500'
+  if (rank === 2) return 'text-slate-400'
+  return 'text-orange-600'
 }
 
 async function loadResults() {
@@ -144,18 +155,36 @@ if (!isDetailRoute.value) await loadResults()
     <template v-else>
       <div class="grid gap-3">
         <UCard
-          v-for="result in results"
+          v-for="(result, index) in results"
           :key="result.id"
           class="transition hover:ring-primary/50"
         >
           <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div class="min-w-0">
-              <h2 class="truncate text-base font-semibold text-highlighted">
-                {{ result.participantName }}
-              </h2>
-              <p class="mt-1 text-sm text-muted">
-                Selesai {{ formatDate(result.finishedAt) }}
-              </p>
+            <div class="flex min-w-0 items-center gap-3">
+              <div
+                class="flex size-10 shrink-0 flex-col items-center justify-center rounded-full bg-elevated"
+                role="img"
+                :aria-label="`Peringkat ${rankFor(index)}`"
+              >
+                <UIcon
+                  v-if="rankFor(index) <= 3"
+                  name="i-lucide-medal"
+                  class="size-5"
+                  :class="rankColor(rankFor(index))"
+                  aria-hidden="true"
+                />
+                <span class="text-xs font-semibold text-muted">
+                  {{ rankFor(index) }}
+                </span>
+              </div>
+              <div class="min-w-0">
+                <h2 class="truncate text-base font-semibold text-highlighted">
+                  {{ result.participantName }}
+                </h2>
+                <p class="mt-1 text-sm text-muted">
+                  Selesai {{ formatDate(result.finishedAt) }}
+                </p>
+              </div>
             </div>
             <div class="flex items-center justify-between gap-4 sm:justify-end">
               <div class="text-left sm:text-right">
@@ -164,6 +193,14 @@ if (!isDetailRoute.value) await loadResults()
                   variant="subtle"
                 >
                   {{ statusLabel(result.status) }}
+                </UBadge>
+                <UBadge
+                  v-if="result.predicate"
+                  class="ml-2"
+                  color="primary"
+                  variant="subtle"
+                >
+                  {{ result.predicate }}
                 </UBadge>
                 <p class="mt-1 text-sm font-medium text-highlighted">
                   {{ scoreLabel(result) }}

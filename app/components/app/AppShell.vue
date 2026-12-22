@@ -43,6 +43,12 @@ const navigationItems: Array<
     roles: ['ADMIN'],
   },
   {
+    label: 'Impor siswa',
+    icon: 'i-lucide-file-up',
+    to: '/admin/users/import',
+    roles: ['ADMIN'],
+  },
+  {
     label: 'Workspace',
     icon: 'i-lucide-file-question',
     to: '/teacher/questions',
@@ -91,6 +97,7 @@ const pageTitles: Record<string, string> = {
   '/student': 'Dashboard siswa',
   '/student/exams': 'Ujian siswa',
   '/admin/teachers': 'Persetujuan guru',
+  '/admin/users/import': 'Impor siswa',
   '/teacher/questions': 'Workspace',
   '/teacher/questions/new': 'Buat soal',
   '/teacher/exams': 'Ujian',

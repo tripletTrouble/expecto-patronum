@@ -24,6 +24,7 @@ type ResultResponse = {
     score: number | null
     maxScore: number | null
     percentage: number | null
+    predicate: 'Kurang' | 'Memadai' | 'Baik' | 'Istimewa' | null
     startedAt: string
     finishedAt: string
     questions: ResultQuestion[]
@@ -67,6 +68,10 @@ function renderBody(value: string) {
 
 function renderAnswer(value: string) {
   return renderRichText(sanitizer.option(value))
+}
+
+function answerClass(question: ResultQuestion) {
+  return question.score >= question.maxScore ? 'text-success' : 'text-error'
 }
 
 async function loadResult() {
@@ -143,13 +148,21 @@ await loadResult()
 
     <template v-else-if="result">
       <UCard>
-        <div class="grid gap-4 sm:grid-cols-3">
+        <div class="grid gap-4 sm:grid-cols-4">
           <div>
             <p class="text-sm text-muted">
               Skor
             </p>
             <p class="mt-1 text-lg font-semibold text-highlighted">
               {{ scoreLabel() }}
+            </p>
+          </div>
+          <div>
+            <p class="text-sm text-muted">
+              Predikat
+            </p>
+            <p class="mt-1 text-sm font-medium text-highlighted">
+              {{ result.result.predicate ?? 'Belum dinilai' }}
             </p>
           </div>
           <div>
@@ -222,6 +235,7 @@ await loadResult()
                     v-for="(answer, answerIndex) in question.studentAnswer"
                     :key="`${question.questionId}-student-${answerIndex}`"
                     class="rich-text-rendered"
+                    :class="answerClass(question)"
                     v-html="renderAnswer(answer)"
                   />
                 </ul>

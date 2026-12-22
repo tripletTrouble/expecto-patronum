@@ -21,6 +21,7 @@ export const teacherAttemptIdSchema = z.object({
 export type TeacherResultQuery = z.infer<typeof teacherResultQuerySchema>
 
 type FinishedStatus = 'SUBMITTED' | 'EXPIRED'
+export type ResultPredicate = 'Kurang' | 'Memadai' | 'Baik' | 'Istimewa'
 
 const finishedStatuses: FinishedStatus[] = ['SUBMITTED', 'EXPIRED']
 
@@ -59,6 +60,7 @@ export type TeacherResultListItem = {
   score: number | null
   maxScore: number | null
   percentage: number | null
+  predicate: ResultPredicate | null
   finishedAt: Date
 }
 
@@ -78,6 +80,7 @@ export type TeacherResultDetail = {
   score: number | null
   maxScore: number | null
   percentage: number | null
+  predicate: ResultPredicate | null
   startedAt: Date
   finishedAt: Date
   questions: TeacherResultQuestion[]
@@ -96,6 +99,14 @@ export class TeacherResultError extends Error {
 function percentage(score: number | null, maxScore: number | null) {
   if (score === null || maxScore === null || maxScore <= 0) return null
   return Math.round((score / maxScore) * 10000) / 100
+}
+
+export function scorePredicate(value: number | null): ResultPredicate | null {
+  if (value === null) return null
+  if (value < 50) return 'Kurang'
+  if (value < 76.67) return 'Memadai'
+  if (value < 95) return 'Baik'
+  return 'Istimewa'
 }
 
 function participantName(attempt: { user: { name: string } | null, guestName: string | null }) {
@@ -207,6 +218,7 @@ export function buildTeacherResultDetail(attempt: Prisma.AttemptGetPayload<{ sel
     score: attempt.score,
     maxScore: attempt.maxScore,
     percentage: percentage(attempt.score, attempt.maxScore),
+    predicate: scorePredicate(percentage(attempt.score, attempt.maxScore)),
     startedAt: attempt.startedAt,
     finishedAt: finishedAt(attempt),
     questions,
@@ -221,9 +233,16 @@ function toListItem(attempt: Prisma.AttemptGetPayload<{ select: typeof resultAtt
     score: attempt.score,
     maxScore: attempt.maxScore,
     percentage: percentage(attempt.score, attempt.maxScore),
+    predicate: scorePredicate(percentage(attempt.score, attempt.maxScore)),
     finishedAt: attempt.submittedAt ?? attempt.deadlineAt ?? attempt.startedAt,
   }
 }
+
+const resultOrderBy = [
+  { score: { sort: 'desc', nulls: 'last' } },
+  { startedAt: 'asc' },
+  { id: 'asc' },
+] satisfies Prisma.AttemptOrderByWithRelationInput[]
 
 async function getOwnedExam(teacherId: string, examId: string) {
   const exam = await prisma.exam.findFirst({
@@ -241,7 +260,7 @@ export async function listTeacherExamResults(teacherId: string, examId: string, 
   const [attempts, total] = await prisma.$transaction([
     prisma.attempt.findMany({
       where,
-      orderBy: { startedAt: 'desc' },
+      orderBy: resultOrderBy,
       skip,
       take: query.pageSize,
       select: resultAttemptSelect,
@@ -271,13 +290,14 @@ function csvField(value: string | number | null) {
 }
 
 export function resultsToCsv(results: readonly TeacherResultListItem[]) {
-  const header = ['Nama peserta', 'Status', 'Skor', 'Nilai maksimum', 'Persentase', 'Waktu selesai']
+  const header = ['Nama peserta', 'Status', 'Skor', 'Nilai maksimum', 'Persentase', 'Predikat', 'Waktu selesai']
   const rows = results.map(result => [
     result.participantName,
     result.status === 'EXPIRED' ? 'Waktu habis' : 'Dikirim',
     result.score,
     result.maxScore,
-    result.percentage === null ? null : `${result.percentage}%`,
+    result.percentage,
+    result.predicate,
     result.finishedAt.toISOString(),
   ])
   return [header, ...rows].map(row => row.map(csvField).join(',')).join('\r\n') + '\r\n'
@@ -287,7 +307,7 @@ export async function exportTeacherExamResults(teacherId: string, examId: string
   const exam = await getOwnedExam(teacherId, examId)
   const attempts = await prisma.attempt.findMany({
     where: { examId: exam.id, status: { in: finishedStatuses } },
-    orderBy: { startedAt: 'desc' },
+    orderBy: resultOrderBy,
     select: resultAttemptSelect,
   })
   return { exam, csv: resultsToCsv(attempts.map(toListItem)) }
