@@ -202,19 +202,29 @@ await loadExams()
                 <div class="col-span-2"><dt class="sr-only">Diperbarui</dt><dd>Diperbarui {{ formatUpdatedAt(exam.updatedAt) }}</dd></div>
               </dl>
             </NuxtLink>
-            <UButton
-              v-if="exam.status === 'DRAFT'"
-              color="error"
-              variant="ghost"
-              icon="i-lucide-trash-2"
-              :loading="deletingId === exam.id"
-              :aria-label="`Hapus ujian ${exam.title}`"
-              @click="requestDelete(exam)"
-            />
-            <span
-              v-else
-              class="text-xs text-muted sm:max-w-32 sm:text-right"
-            >Ujian terpublikasi tidak dapat dihapus</span>
+            <div class="flex shrink-0 items-center gap-2 sm:flex-col sm:items-end">
+              <UButton
+                :to="`/teacher/exams/${exam.id}/results`"
+                color="primary"
+                variant="soft"
+                icon="i-lucide-chart-no-axes-column"
+              >
+                Lihat hasil
+              </UButton>
+              <UButton
+                v-if="exam.status === 'DRAFT'"
+                color="error"
+                variant="ghost"
+                icon="i-lucide-trash-2"
+                :loading="deletingId === exam.id"
+                :aria-label="`Hapus ujian ${exam.title}`"
+                @click="requestDelete(exam)"
+              />
+              <span
+                v-else
+                class="text-xs text-muted sm:max-w-32 sm:text-right"
+              >Ujian terpublikasi tidak dapat dihapus</span>
+            </div>
           </div>
         </UCard>
       </div>
