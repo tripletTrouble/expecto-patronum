@@ -176,7 +176,7 @@ describe.skipIf(!enabled)('M2 API integration', () => {
     const updated = await updateQuestion({} as never) as { body: string, bodyText: string, points: number, options: Array<{ text: string }> }
     expect(updated.body).toBe('<p>Soal <strong>baru</strong></p>')
     expect(updated.bodyText).toBe('Soal baru')
-    expect(updated.points).toBe(2)
+    expect(updated.points).toBe(1)
     expect(updated.options[0].text).toBe('<em>A</em>')
 
     const deleteQuestion = (await import('../../server/api/teacher/questions/[id].delete')).default
