@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { getErrorStatus } from '../../../utils/get-error-status'
+import { formatExamResult } from '../../../utils/exam-result'
 
 type ExamInfo = {
   title: string
@@ -37,11 +38,11 @@ const errorMessage = computed(() => {
   return 'Hasil ujian gagal dimuat. Periksa koneksi lalu coba lagi.'
 })
 const finishedAttempt = computed(() => attempt.value?.status === 'SUBMITTED' || attempt.value?.status === 'EXPIRED' ? attempt.value : null)
-const percentageText = computed(() => {
-  const percentage = finishedAttempt.value?.percentage
-  if (percentage === null || percentage === undefined) return '0%'
-  return `${Math.round(percentage * 100) / 100}%`
-})
+const resultDisplay = computed(() => formatExamResult({
+  score: finishedAttempt.value?.score ?? null,
+  maxScore: finishedAttempt.value?.maxScore ?? null,
+  percentage: finishedAttempt.value?.percentage ?? null,
+}))
 const returnPath = computed(() => currentUser.value?.role === 'STUDENT' ? '/student' : '/')
 
 if (getErrorStatus(examError.value) === 404) {
@@ -98,11 +99,11 @@ useHead(() => ({ title: exam.value ? `${exam.value.title} - Hasil ujian` : 'Hasi
         </p>
 
         <div class="mt-8 rounded-2xl border border-[var(--app-shell-border)] bg-[var(--app-shell-bg)] p-6 text-center">
-          <p class="text-4xl font-semibold tabular-nums text-[var(--app-shell-text)] sm:text-5xl">
-            Skor: {{ finishedAttempt.score ?? 0 }} dari {{ finishedAttempt.maxScore ?? 0 }}
+          <p class="text-5xl font-semibold tabular-nums text-[var(--app-shell-text)] sm:text-6xl">
+            Skor: {{ resultDisplay.score }}
           </p>
-          <p class="mt-3 text-xl font-semibold text-primary">
-            {{ percentageText }}
+          <p class="mt-3 text-lg font-semibold text-primary">
+            Jawaban benar: {{ resultDisplay.correctAnswers }}
           </p>
         </div>
 

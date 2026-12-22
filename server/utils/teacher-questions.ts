@@ -83,7 +83,9 @@ function serializeQuestion(question: {
   updatedAt: Date
   options: Array<{ id: string, text: string, isCorrect: boolean, side: string | null, matchKey: string | null, sortOrder: number }>
 }) {
-  const points = question.type === 'TRUE_FALSE' || question.type === 'MATCHING' ? 1 : Number(question.points)
+  const points = question.type === 'SINGLE' || question.type === 'MULTIPLE' || question.type === 'TRUE_FALSE' || question.type === 'MATCHING'
+    ? 1
+    : Number(question.points)
   return { ...question, points, options: question.options }
 }
 

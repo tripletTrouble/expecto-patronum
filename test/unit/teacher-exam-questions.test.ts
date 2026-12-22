@@ -38,7 +38,7 @@ describe('teacher exam questions', () => {
         { id: 'question-2', type: 'MULTIPLE', preview: 'Pertanyaan kedua' },
         { id: 'question-1', type: 'SINGLE', preview: 'Pertanyaan pertama' },
       ],
-      totalScore: 4,
+      totalScore: 2,
     })
     expect(deleteMany).toHaveBeenCalledWith({ where: { examId: 'exam-1' } })
     expect(createMany).toHaveBeenCalledWith({ data: [

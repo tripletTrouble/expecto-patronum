@@ -101,9 +101,7 @@ export function buildExamSnapshot(exam: SnapshotExamInput, random: RandomSource 
     body: question.body,
     bodyText: question.bodyText,
     explanation: question.explanation,
-    points: question.type === 'TRUE_FALSE' || question.type === 'MATCHING'
-      ? 1
-      : typeof question.points === 'object' ? question.points.toNumber() : Number(question.points),
+    points: 1,
     options: orderedOptions(question.type, question.options, exam.shuffleOptions, random).map(option => ({
       id: option.id,
       text: option.text,
