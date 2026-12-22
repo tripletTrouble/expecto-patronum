@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { guestAttemptBodySchema, type GuestAttemptBody } from '#shared/exam-attempt'
+import { formatExamResult } from '../../utils/exam-result'
 import { getErrorStatus } from '../../utils/get-error-status'
 import { safeRedirect } from '../../utils/safe-redirect'
 
@@ -58,6 +59,11 @@ const guestNameError = computed(() => {
 const guestClassError = computed(() => (guestForm.className ?? '').trim().length > 50 ? 'Kelas terlalu panjang.' : '')
 const guestNumberError = computed(() => (guestForm.number ?? '').trim().length > 50 ? 'Nomor terlalu panjang.' : '')
 const finishedAttempt = computed(() => attempt.value?.status === 'SUBMITTED' || attempt.value?.status === 'EXPIRED' ? attempt.value : null)
+const finishedResult = computed(() => formatExamResult({
+  score: finishedAttempt.value?.score ?? null,
+  maxScore: finishedAttempt.value?.maxScore ?? null,
+  percentage: finishedAttempt.value?.percentage ?? null,
+}))
 
 if (getErrorStatus(examError.value) === 404) {
   await navigateTo('/')
@@ -168,8 +174,8 @@ async function continueExam() {
             Ujian sudah selesai
           </h2>
           <p class="text-[var(--app-shell-muted)]">
-            Nilai kamu: <strong>{{ finishedAttempt.score ?? 0 }} / {{ finishedAttempt.maxScore ?? 0 }}</strong>
-            <span v-if="finishedAttempt.percentage !== null"> ({{ finishedAttempt.percentage }}%)</span>
+            Nilai kamu: <strong>{{ finishedResult.score }}</strong>
+            <span> (Jawaban benar: {{ finishedResult.correctAnswers }})</span>
           </p>
         </div>
 

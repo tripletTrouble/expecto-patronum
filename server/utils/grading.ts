@@ -33,7 +33,7 @@ function gradeSingle(question: ExamSnapshotQuestion, response: unknown) {
   if (!isStringArray(response) || !hasUniqueIds(response) || response.length !== 1) return 0
   const selectedId = response[0]!
   const selected = question.options.find(option => option.id === selectedId)
-  return selected?.isCorrect ? question.points : 0
+  return selected?.isCorrect ? 1 : 0
 }
 
 function gradeMultiple(question: ExamSnapshotQuestion, response: unknown) {
@@ -41,7 +41,7 @@ function gradeMultiple(question: ExamSnapshotQuestion, response: unknown) {
   const correctIds = question.options.filter(option => option.isCorrect).map(option => option.id)
   if (correctIds.length === 0 || response.length !== correctIds.length) return 0
   const selectedIds = new Set(response)
-  return correctIds.every(id => selectedIds.has(id)) ? question.points : 0
+  return correctIds.every(id => selectedIds.has(id)) ? 1 : 0
 }
 
 function gradeTrueFalse(question: ExamSnapshotQuestion, response: unknown) {
@@ -82,7 +82,9 @@ function gradeMatching(question: ExamSnapshotQuestion, response: unknown) {
 }
 
 function maxScore(question: ExamSnapshotQuestion) {
-  return question.type === 'TRUE_FALSE' || question.type === 'MATCHING' ? 1 : question.points
+  return question.type === 'SINGLE' || question.type === 'MULTIPLE' || question.type === 'TRUE_FALSE' || question.type === 'MATCHING'
+    ? 1
+    : question.points
 }
 
 export function gradeQuestion(question: ExamSnapshotQuestion, response: unknown): number {

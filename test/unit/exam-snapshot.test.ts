@@ -64,6 +64,21 @@ describe('exam snapshots', () => {
     expect(snapshot.questions.find(question => question.type === 'MATCHING')?.points).toBe(1)
   })
 
+  it('uses one point for complex multiple-choice questions even when stored points are outdated', () => {
+    const snapshot = buildExamSnapshot({
+      ...exam,
+      questions: exam.questions.map(item => ({
+        ...item,
+        question: {
+          ...item.question,
+          points: item.question.type === 'MULTIPLE' ? 3 : item.question.points,
+        },
+      })),
+    })
+
+    expect(snapshot.questions.find(question => question.type === 'MULTIPLE')?.points).toBe(1)
+  })
+
   it('builds a versioned snapshot in exam order with answer keys and full content', () => {
     const snapshot = buildExamSnapshot(exam)
 

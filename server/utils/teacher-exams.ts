@@ -164,11 +164,11 @@ export async function getTeacherExam(teacherId: string, id: string) {
       type: question.type,
       body: question.body,
       bodyText: question.bodyText,
-      points: question.type === 'TRUE_FALSE' || question.type === 'MATCHING' ? 1 : Number(question.points),
+      points: computeQuestionPoints(question),
       options: question.options,
     })),
     questionCount: exam.questions.length,
-    totalScore: exam.questions.reduce((total, item) => total + (item.question.type === 'TRUE_FALSE' || item.question.type === 'MATCHING' ? 1 : Number(item.question.points)), 0),
+    totalScore: exam.questions.reduce((total, item) => total + computeQuestionPoints(item.question), 0),
   }
 }
 

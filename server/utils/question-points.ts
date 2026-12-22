@@ -4,8 +4,7 @@ type QuestionPointInput = {
 }
 
 export function computeQuestionPoints(input: QuestionPointInput) {
-  if (input.type === 'SINGLE') return 1
-  if (input.type === 'MULTIPLE') return input.options.filter(option => option.isCorrect).length
+  if (input.type === 'SINGLE' || input.type === 'MULTIPLE') return 1
   if (input.type === 'TRUE_FALSE' || input.type === 'MATCHING') return 1
   return 0
 }

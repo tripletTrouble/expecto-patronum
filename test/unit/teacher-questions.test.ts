@@ -40,7 +40,7 @@ const question = {
 describe('teacher questions', () => {
   it.each([
     ['SINGLE', [{ isCorrect: false }, { isCorrect: true }], 1],
-    ['MULTIPLE', [{ isCorrect: true }, { isCorrect: true }, { isCorrect: false }], 2],
+    ['MULTIPLE', [{ isCorrect: true }, { isCorrect: true }, { isCorrect: false }], 1],
     ['TRUE_FALSE', [{ isCorrect: true }, { isCorrect: false }, { isCorrect: true }], 1],
     ['MATCHING', [{ side: 'LEFT' }, { side: 'RIGHT' }, { side: 'LEFT' }, { side: 'RIGHT' }], 1],
   ])('computes server-derived points for %s questions', (type, options, points) => {
@@ -63,7 +63,7 @@ describe('teacher questions', () => {
     await expect(listTeacherQuestions('teacher-1', {
       categoryId: 'category-1', type: 'MULTIPLE', search: 'Soal', page: 2, pageSize: 10,
     })).resolves.toMatchObject({
-      data: [{ id: 'question-1', points: 2 }],
+      data: [{ id: 'question-1', points: 1 }],
       pagination: { page: 2, pageSize: 10, total: 1, totalPages: 1 },
     })
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
@@ -86,7 +86,7 @@ describe('teacher questions', () => {
       options: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: true }],
     })
     findFirst.mockResolvedValue({ id: 'question-1' })
-    update.mockResolvedValue({ ...question, bodyText: 'New', points: 2 })
+    update.mockResolvedValue({ ...question, bodyText: 'New', points: 1 })
 
     await updateTeacherQuestion('teacher-1', 'question-1', { type: 'MULTIPLE' })
 
@@ -94,7 +94,7 @@ describe('teacher questions', () => {
     expect(deleteMany).toHaveBeenCalledWith({ where: { questionId: 'question-1' } })
     expect(update).toHaveBeenCalledWith(expect.objectContaining({
       where: { id: 'question-1' },
-      data: expect.objectContaining({ bodyText: 'New', points: 2, options: expect.any(Object) }),
+      data: expect.objectContaining({ bodyText: 'New', points: 1, options: expect.any(Object) }),
     }))
   })
 

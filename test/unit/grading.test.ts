@@ -90,8 +90,8 @@ describe('grading single choice questions', () => {
 
 describe('grading multiple choice questions', () => {
   it.each([
-    { name: 'the exact correct set', response: ['m1', 'm2'], score: 2 },
-    { name: 'the exact correct set in another order', response: ['m2', 'm1'], score: 2 },
+    { name: 'the exact correct set', response: ['m1', 'm2'], score: 1 },
+    { name: 'the exact correct set in another order', response: ['m2', 'm1'], score: 1 },
     { name: 'only one of the correct options', response: ['m1'], score: 0 },
     { name: 'all correct options plus a wrong one', response: ['m1', 'm2', 'm3'], score: 0 },
     { name: 'only wrong options', response: ['m3'], score: 0 },
@@ -200,29 +200,29 @@ describe('grading a whole attempt', () => {
     expect(gradeAttempt(snapshot, correctAnswers)).toEqual({
       questions: [
         { questionId: 'q-single', score: 1, maxScore: 1 },
-        { questionId: 'q-multiple', score: 2, maxScore: 2 },
+        { questionId: 'q-multiple', score: 1, maxScore: 1 },
         { questionId: 'q-true-false', score: 1, maxScore: 1 },
         { questionId: 'q-matching', score: 1, maxScore: 1 },
       ],
-      score: 5,
-      maxScore: 5,
+      score: 4,
+      maxScore: 4,
     })
   })
 
   it('gives zero to every question when all saved answers are wrong', () => {
-    expect(gradeAttempt(snapshot, wrongAnswers)).toMatchObject({ score: 0, maxScore: 5 })
+    expect(gradeAttempt(snapshot, wrongAnswers)).toMatchObject({ score: 0, maxScore: 4 })
   })
 
   it('scores every unanswered question as zero', () => {
     expect(gradeAttempt(snapshot, [])).toEqual({
       questions: [
         { questionId: 'q-single', score: 0, maxScore: 1 },
-        { questionId: 'q-multiple', score: 0, maxScore: 2 },
+        { questionId: 'q-multiple', score: 0, maxScore: 1 },
         { questionId: 'q-true-false', score: 0, maxScore: 1 },
         { questionId: 'q-matching', score: 0, maxScore: 1 },
       ],
       score: 0,
-      maxScore: 5,
+      maxScore: 4,
     })
   })
 
@@ -234,7 +234,7 @@ describe('grading a whole attempt', () => {
       { questionId: 'q-unknown', response: ['anything'] },
     ]
 
-    expect(gradeAttempt(snapshot, answers)).toMatchObject({ score: 1, maxScore: 5 })
+    expect(gradeAttempt(snapshot, answers)).toMatchObject({ score: 1, maxScore: 4 })
   })
 
   it('uses the last saved response when a question appears more than once', () => {

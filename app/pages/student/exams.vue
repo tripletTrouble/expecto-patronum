@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatExamAttemptLabel } from '../../utils/exam-result'
+
 definePageMeta({ layout: 'dashboard' })
 
 useHead({ title: 'Ujian siswa - Expecto Patronum' })
@@ -44,8 +46,7 @@ function statusColor(attempt: StudentAttempt) {
 }
 
 function scoreLabel(attempt: StudentAttempt) {
-  if (attempt.score === null || attempt.maxScore === null) return 'Belum dinilai'
-  return `${attempt.score} / ${attempt.maxScore} (${attempt.percentage ?? 0}%)`
+  return formatExamAttemptLabel(attempt)
 }
 
 function examPath(attempt: StudentAttempt) {

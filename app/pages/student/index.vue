@@ -18,9 +18,9 @@ const { data, error, refresh } = await useFetch<DashboardResponse>('/api/student
 
 const cards = computed(() => [
   { label: 'Ujian diikuti', value: data.value?.summary.totalAttempts ?? 0, icon: 'i-lucide-clipboard-check', suffix: '' },
-  { label: 'Nilai tertinggi', value: data.value?.summary.highestPercentage, icon: 'i-lucide-trophy', suffix: '%' },
-  { label: 'Nilai terendah', value: data.value?.summary.lowestPercentage, icon: 'i-lucide-trending-down', suffix: '%' },
-  { label: 'Rata-rata nilai', value: data.value?.summary.averagePercentage, icon: 'i-lucide-chart-no-axes-combined', suffix: '%' },
+  { label: 'Nilai tertinggi', value: data.value?.summary.highestPercentage, icon: 'i-lucide-trophy', suffix: '' },
+  { label: 'Nilai terendah', value: data.value?.summary.lowestPercentage, icon: 'i-lucide-trending-down', suffix: '' },
+  { label: 'Rata-rata nilai', value: data.value?.summary.averagePercentage, icon: 'i-lucide-chart-no-axes-combined', suffix: '' },
 ])
 
 function displayScore(value: number | null | undefined) {
