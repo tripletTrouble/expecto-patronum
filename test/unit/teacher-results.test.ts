@@ -151,8 +151,9 @@ describe('teacher exam results', () => {
       score: 1,
       maxScore: 2,
       percentage: 50,
+      predicate: 'Memadai',
       finishedAt: new Date('2026-06-01T10:30:00.000Z'),
     }])
-    expect(csv).toBe('"Nama peserta","Status","Skor","Nilai maksimum","Persentase","Waktu selesai"\r\n"Sinta ""A""","Waktu habis","1","2","50%","2026-06-01T10:30:00.000Z"\r\n')
+    expect(csv).toBe('"Nama peserta","Status","Skor","Nilai maksimum","Persentase","Predikat","Waktu selesai"\r\n"Sinta ""A""","Waktu habis","1","2","50","Memadai","2026-06-01T10:30:00.000Z"\r\n')
   })
 })
