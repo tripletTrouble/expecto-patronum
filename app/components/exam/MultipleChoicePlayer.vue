@@ -79,7 +79,13 @@ function toggleOption(id: string) {
             viewBox="0 0 20 20"
             fill="none"
           >
-            <path d="m4 10 4 4 8-8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" />
+            <path
+              d="m4 10 4 4 8-8"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2.5"
+            />
           </svg>
         </span>
         <span

@@ -371,8 +371,18 @@ async function retry() {
                   class="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-primary text-white"
                   aria-hidden="true"
                 >
-                  <svg class="size-3.5" viewBox="0 0 20 20" fill="none">
-                    <path d="m4 10 4 4 8-8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" />
+                  <svg
+                    class="size-3.5"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                  >
+                    <path
+                      d="m4 10 4 4 8-8"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2.5"
+                    />
                   </svg>
                 </span>
               </button>
@@ -419,8 +429,18 @@ async function retry() {
                   class="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-primary text-white"
                   aria-hidden="true"
                 >
-                  <svg class="size-3.5" viewBox="0 0 20 20" fill="none">
-                    <path d="m4 10 4 4 8-8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" />
+                  <svg
+                    class="size-3.5"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                  >
+                    <path
+                      d="m4 10 4 4 8-8"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2.5"
+                    />
                   </svg>
                 </span>
               </button>
