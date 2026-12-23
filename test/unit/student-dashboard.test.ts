@@ -48,8 +48,28 @@ describe('student dashboard data', () => {
     })
   })
 
-  it('marks an unfinished attempt past its deadline as a result action', () => {
-    const view = toStudentAttemptView(attempt({ status: 'IN_PROGRESS', score: null, maxScore: null }), now)
+  it('keeps an unfinished attempt in the expiry grace period resumable', () => {
+    const view = toStudentAttemptView(attempt({
+      status: 'IN_PROGRESS',
+      score: null,
+      maxScore: null,
+      deadlineAt: new Date('2026-12-20T11:00:00.000Z'),
+    }), new Date('2026-12-20T11:00:05.000Z'))
+
+    expect(view).toMatchObject({
+      status: 'IN_PROGRESS',
+      isExpired: false,
+      action: 'CONTINUE',
+    })
+  })
+
+  it('marks an unfinished attempt after the expiry grace period as a result action', () => {
+    const view = toStudentAttemptView(attempt({
+      status: 'IN_PROGRESS',
+      score: null,
+      maxScore: null,
+      deadlineAt: new Date('2026-12-20T11:00:00.000Z'),
+    }), new Date('2026-12-20T11:00:06.000Z'))
 
     expect(view).toMatchObject({
       status: 'IN_PROGRESS',

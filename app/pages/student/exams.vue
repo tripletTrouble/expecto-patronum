@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { formatExamAttemptLabel } from '../../utils/exam-result'
 
-definePageMeta({ layout: 'dashboard' })
+definePageMeta({ layout: 'dashboard', middleware: 'student' })
 
 useHead({ title: 'Ujian siswa - Expecto Patronum' })
 
@@ -41,8 +41,12 @@ function statusLabel(attempt: StudentAttempt) {
   return 'Selesai dinilai'
 }
 
+function isFinished(attempt: StudentAttempt) {
+  return attempt.action === 'RESULT'
+}
+
 function statusColor(attempt: StudentAttempt) {
-  return attempt.action === 'CONTINUE' ? 'warning' : 'success'
+  return attempt.action === 'RESULT' ? 'success' : 'warning'
 }
 
 function scoreLabel(attempt: StudentAttempt) {
@@ -50,8 +54,8 @@ function scoreLabel(attempt: StudentAttempt) {
 }
 
 function examPath(attempt: StudentAttempt) {
-  const suffix = attempt.action === 'CONTINUE' ? '/take' : '/result'
-  return `/exam/${encodeURIComponent(attempt.exam.code)}${suffix}`
+  if (attempt.action === 'CONTINUE') return `/exam/${encodeURIComponent(attempt.exam.code)}/take`
+  return `/student/exams/${encodeURIComponent(attempt.id)}`
 }
 
 async function loadAttempts() {
@@ -180,7 +184,7 @@ await loadAttempts()
             :to="examPath(attempt)"
             class="justify-center sm:shrink-0"
           >
-            {{ attempt.action === 'CONTINUE' ? 'Lanjutkan ujian' : 'Lihat hasil' }}
+            {{ isFinished(attempt) ? 'Lihat pembahasan' : 'Lanjutkan ujian' }}
           </UButton>
         </div>
       </UCard>
