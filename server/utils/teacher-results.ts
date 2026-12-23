@@ -68,7 +68,6 @@ export type TeacherResultQuestion = {
   questionId: string
   questionBody: string
   studentAnswer: string[]
-  studentAnswerCorrect: boolean[]
   answerKey: string[]
   score: number
   maxScore: number
@@ -182,33 +181,6 @@ function formatMatchingAnswer(question: ExamSnapshotQuestion, response: unknown,
   return values.length > 0 ? values : unanswered()
 }
 
-function formatStudentAnswerCorrectness(question: ExamSnapshotQuestion, response: unknown) {
-  switch (question.type) {
-    case 'SINGLE':
-    case 'MULTIPLE': {
-      const ids = isStringArray(response) ? response : []
-      const options = optionById(question)
-      return ids.length > 0 ? ids.map(id => options.get(id)?.isCorrect === true) : [false]
-    }
-    case 'TRUE_FALSE': {
-      const values = isRecord(response) ? response : {}
-      return question.options.map(option => values[option.id] === option.isCorrect)
-    }
-    case 'MATCHING': {
-      const options = optionById(question)
-      const pairs = Array.isArray(response) ? response : []
-      const correctness = pairs.flatMap((pair) => {
-        if (!isRecord(pair) || typeof pair.leftId !== 'string' || typeof pair.rightId !== 'string') return []
-        const left = options.get(pair.leftId)
-        const right = options.get(pair.rightId)
-        if (!left || !right) return []
-        return [left.matchKey !== null && left.matchKey === right.matchKey]
-      })
-      return correctness.length > 0 ? correctness : [false]
-    }
-  }
-}
-
 export function formatResultAnswer(question: ExamSnapshotQuestion, response: unknown, answerKey: boolean) {
   switch (question.type) {
     case 'SINGLE':
@@ -230,12 +202,10 @@ export function buildTeacherResultDetail(attempt: Prisma.AttemptGetPayload<{ sel
   const answers = new Map(attempt.answers.map(answer => [answer.questionId, answer]))
   const questions = snapshot.questions.map((question) => {
     const answer = answers.get(question.id)
-    const studentAnswer = formatResultAnswer(question, answer?.response, false)
     return {
       questionId: question.id,
       questionBody: question.body,
-      studentAnswer,
-      studentAnswerCorrect: formatStudentAnswerCorrectness(question, answer?.response),
+      studentAnswer: formatResultAnswer(question, answer?.response, false),
       answerKey: formatResultAnswer(question, undefined, true),
       score: answer?.score ?? 0,
       maxScore: 1,
