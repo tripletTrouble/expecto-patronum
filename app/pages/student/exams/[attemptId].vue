@@ -220,7 +220,7 @@ await loadResult()
               v-for="(question, index) in result.result.questions"
               :key="question.questionId"
               class="align-top"
-              :class="{ 'bg-error/10': question.score === 0 }"
+              :class="{ 'bg-error/70': question.score === 0 }"
             >
               <td class="px-4 py-4">
                 <p class="mb-2 text-xs font-semibold text-primary">
