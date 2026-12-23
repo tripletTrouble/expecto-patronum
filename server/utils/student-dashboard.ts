@@ -1,3 +1,4 @@
+import { FINALIZE_GRACE_MS } from './finalize-attempt'
 import { prisma } from './prisma'
 
 export type StudentAttemptRecord = {
@@ -75,7 +76,8 @@ export function summarizeStudentAttempts(attempts: readonly StudentAttemptRecord
 }
 
 export function toStudentAttemptView(attempt: StudentAttemptRecord, now = new Date()): StudentAttemptView {
-  const isExpired = attempt.status === 'IN_PROGRESS' && attempt.deadlineAt.getTime() <= now.getTime()
+  const isExpired = attempt.status === 'IN_PROGRESS'
+    && attempt.deadlineAt.getTime() + FINALIZE_GRACE_MS < now.getTime()
   const isFinished = attempt.status === 'SUBMITTED' || attempt.status === 'EXPIRED' || isExpired
 
   return {
