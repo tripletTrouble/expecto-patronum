@@ -185,7 +185,7 @@ await loadResult()
           <caption class="sr-only">
             Rincian jawaban peserta dan kunci jawaban
           </caption>
-          <thead class="sticky top-0 z-10 bg-elevated text-left text-xs uppercase tracking-wide text-muted shadow-sm">
+          <thead class="sticky top-(--ui-header-height) z-10 bg-elevated text-left text-xs uppercase tracking-wide text-muted shadow-sm">
             <tr>
               <th
                 scope="col"
