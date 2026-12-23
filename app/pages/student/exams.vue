@@ -18,6 +18,8 @@ type StudentAttempt = {
   action: 'CONTINUE' | 'RESULT'
 }
 
+const route = useRoute()
+const isDetailRoute = computed(() => Boolean(route.params.attemptId))
 const code = ref('')
 const errorMessage = ref('')
 const isLoading = ref(true)
@@ -83,11 +85,19 @@ async function openExam() {
   await navigateTo(`/exam/${encodeURIComponent(normalizedCode)}`)
 }
 
-await loadAttempts()
+watch(isDetailRoute, (isDetail) => {
+  if (!isDetail) void loadAttempts()
+})
+
+if (!isDetailRoute.value) await loadAttempts()
 </script>
 
 <template>
-  <div class="space-y-6 p-4 sm:p-6">
+  <NuxtPage v-if="isDetailRoute" />
+  <div
+    v-else
+    class="space-y-6 p-4 sm:p-6"
+  >
     <div>
       <h1 class="text-2xl font-semibold text-highlighted">
         Ujian

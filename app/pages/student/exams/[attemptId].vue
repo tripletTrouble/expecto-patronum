@@ -38,7 +38,12 @@ const isLoading = ref(true)
 const errorMessage = ref('')
 const config = useRuntimeConfig()
 const sanitizer = createSanitizer({ mediaPublicUrlPrefix: config.public.mediaPublicUrlPrefix })
-const dateFormatter = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+const serverDateFormatter = new Intl.DateTimeFormat('id-ID', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'UTC',
+})
+const clientDateFormatter = ref<Intl.DateTimeFormat | null>(null)
 
 function messageFrom(error: unknown, fallback: string) {
   if (error && typeof error === 'object' && 'data' in error)
@@ -58,7 +63,7 @@ function scoreLabel() {
 }
 
 function formatDate(value: string) {
-  return dateFormatter.format(new Date(value))
+  return (clientDateFormatter.value ?? serverDateFormatter).format(new Date(value))
 }
 
 function renderBody(value: string) {
@@ -88,6 +93,10 @@ async function loadResult() {
 }
 
 useHead(() => ({ title: result.value ? `${result.value.exam.title} - Pembahasan ujian` : 'Pembahasan ujian' }))
+
+onMounted(() => {
+  clientDateFormatter.value = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+})
 
 await loadResult()
 </script>

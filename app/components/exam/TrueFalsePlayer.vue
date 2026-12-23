@@ -113,7 +113,13 @@ function setAnswer(statementId: string, value: boolean) {
                   fill="none"
                   aria-hidden="true"
                 >
-                  <path d="m4 10 4 4 8-8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" />
+                  <path
+                    d="m4 10 4 4 8-8"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2.5"
+                  />
                 </svg>
               </label>
             </td>
@@ -134,7 +140,13 @@ function setAnswer(statementId: string, value: boolean) {
                   fill="none"
                   aria-hidden="true"
                 >
-                  <path d="m4 10 4 4 8-8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" />
+                  <path
+                    d="m4 10 4 4 8-8"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2.5"
+                  />
                 </svg>
               </label>
             </td>
