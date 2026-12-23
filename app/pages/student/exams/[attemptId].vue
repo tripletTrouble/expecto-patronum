@@ -193,23 +193,23 @@ await loadResult()
           <caption class="sr-only">
             Rincian jawaban dan kunci jawaban
           </caption>
-          <thead class="sticky top-(--ui-header-height) z-10 bg-elevated text-left text-xs uppercase tracking-wide text-muted shadow-sm">
+          <thead class="bg-elevated text-left text-xs uppercase tracking-wide text-muted">
             <tr>
               <th
                 scope="col"
-                class="w-1/3 px-4 py-3 font-medium"
+                class="sticky top-(--ui-header-height) z-10 w-1/3 bg-elevated px-4 py-3 font-medium shadow-sm"
               >
                 Soal
               </th>
               <th
                 scope="col"
-                class="w-1/3 px-4 py-3 font-medium"
+                class="sticky top-(--ui-header-height) z-10 w-1/3 bg-elevated px-4 py-3 font-medium shadow-sm"
               >
                 Jawaban kamu
               </th>
               <th
                 scope="col"
-                class="w-1/3 px-4 py-3 font-medium"
+                class="sticky top-(--ui-header-height) z-10 w-1/3 bg-elevated px-4 py-3 font-medium shadow-sm"
               >
                 Jawaban benar
               </th>
