@@ -189,19 +189,19 @@ await loadResult()
             <tr>
               <th
                 scope="col"
-                class="sticky top-(--ui-header-height) z-10 w-1/3 bg-elevated px-4 py-3 font-medium shadow-sm"
+                class="w-1/3 px-4 py-3 font-medium"
               >
                 Soal
               </th>
               <th
                 scope="col"
-                class="sticky top-(--ui-header-height) z-10 w-1/3 bg-elevated px-4 py-3 font-medium shadow-sm"
+                class="w-1/3 px-4 py-3 font-medium"
               >
                 Jawaban siswa
               </th>
               <th
                 scope="col"
-                class="sticky top-(--ui-header-height) z-10 w-1/3 bg-elevated px-4 py-3 font-medium shadow-sm"
+                class="w-1/3 px-4 py-3 font-medium"
               >
                 Kunci jawaban
               </th>
