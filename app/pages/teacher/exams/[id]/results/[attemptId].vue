@@ -10,6 +10,7 @@ type ResultQuestion = {
   questionId: string
   questionBody: string
   studentAnswer: string[]
+  studentAnswerCorrect: boolean[]
   answerKey: string[]
   score: number
   maxScore: number
@@ -70,7 +71,10 @@ function renderAnswer(value: string) {
   return renderRichText(sanitizer.option(value))
 }
 
-function answerClass(question: ResultQuestion) {
+function answerClass(question: ResultQuestion, answerIndex: number) {
+  const isCorrect = question.studentAnswerCorrect[answerIndex]
+  if (isCorrect === true) return 'text-success'
+  if (isCorrect === false) return 'text-error'
   return question.score >= question.maxScore ? 'text-success' : 'text-error'
 }
 
@@ -235,7 +239,7 @@ await loadResult()
                     v-for="(answer, answerIndex) in question.studentAnswer"
                     :key="`${question.questionId}-student-${answerIndex}`"
                     class="rich-text-rendered"
-                    :class="answerClass(question)"
+                    :class="answerClass(question, answerIndex)"
                     v-html="renderAnswer(answer)"
                   />
                 </ul>
