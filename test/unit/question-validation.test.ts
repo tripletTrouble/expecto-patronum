@@ -147,6 +147,22 @@ describe('question schema', () => {
     expect(questionSchema.safeParse({ ...base, options: Array.from({ length: 9 }, (_, index) => ({ text: `Pernyataan ${index}`, isCorrect: index % 2 === 0 })) }).success).toBe(false)
   })
 
+  it('distinguishes true/false statements by their image media keys', () => {
+    const base = { ...single(), type: 'TRUE_FALSE' }
+    const image = (key: string) => `<img src="/api/media/${key}.webp" alt="gambar">`
+    const first = 'a'.repeat(32)
+    const second = 'b'.repeat(32)
+
+    expect(questionSchema.safeParse({
+      ...base,
+      options: [{ text: image(first), isCorrect: true }, { text: image(second), isCorrect: false }],
+    }).success).toBe(true)
+    expect(questionSchema.safeParse({
+      ...base,
+      options: [{ text: image(first), isCorrect: true }, { text: image(first), isCorrect: false }],
+    }).success).toBe(false)
+  })
+
   it('enforces at least two matching pairs and one partner per left item', () => {
     expect(questionSchema.safeParse(matching({ options: matching().options.slice(0, 3) })).success).toBe(false)
     expect(questionSchema.safeParse(matching({ options: [

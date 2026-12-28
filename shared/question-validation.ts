@@ -147,6 +147,18 @@ function trueFalseSignature(html: string) {
 }
 
 function normalizeProse(html: string) {
+  let cursor = 0
+  let normalized = ''
+  for (const match of html.matchAll(/<img\b[^>]*\bsrc=["']([^"']*)["'][^>]*>/gi)) {
+    const start = match.index ?? 0
+    normalized += normalizeProseText(html.slice(cursor, start))
+    normalized += `\u0001${decodeHtmlEntities(match[1] ?? '')}\u0001`
+    cursor = start + match[0].length
+  }
+  return `${normalized}${normalizeProseText(html.slice(cursor))}`
+}
+
+function normalizeProseText(html: string) {
   return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').toLocaleLowerCase()
 }
 
