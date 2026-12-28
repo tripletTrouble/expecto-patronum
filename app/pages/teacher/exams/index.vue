@@ -248,7 +248,7 @@ await loadExams()
     >
       <template #body>
         <p class="text-sm text-muted">
-          Ujian “{{ deletingExam?.title }}” akan dihapus. Tindakan ini tidak dapat dibatalkan.
+          Ujian “{{ deletingExam?.title }}” beserta semua percobaan dan hasil siswa akan dihapus. Tindakan ini tidak dapat dibatalkan.
         </p>
       </template>
       <template #footer>
