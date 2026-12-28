@@ -186,13 +186,23 @@ export async function updateTeacherExam(teacherId: string, id: string, body: Exa
 
 export async function deleteTeacherExam(teacherId: string, id: string) {
   try {
-    await prisma.exam.delete({ where: { id, teacherId, firstPublishedAt: null } })
+    await prisma.$transaction(async (transaction) => {
+      const exam = await transaction.exam.findFirst({
+        where: { id, teacherId },
+        select: { status: true },
+      })
+      if (!exam) throw new TeacherExamError('NOT_FOUND', 'Ujian tidak ditemukan')
+      if (exam.status !== 'DRAFT') throw new TeacherExamError('PUBLISHED', 'Ujian yang sedang dipublikasikan tidak dapat dihapus')
+
+      await transaction.attempt.deleteMany({ where: { examId: id } })
+      await transaction.exam.delete({ where: { id, teacherId, status: 'DRAFT' } })
+    })
   }
   catch (error: unknown) {
     if (!isRecordNotFoundError(error)) throw error
-    const existing = await prisma.exam.findFirst({ where: { id, teacherId }, select: { firstPublishedAt: true } })
+    const existing = await prisma.exam.findFirst({ where: { id, teacherId }, select: { status: true } })
     if (!existing) throw new TeacherExamError('NOT_FOUND', 'Ujian tidak ditemukan')
-    throw new TeacherExamError('PUBLISHED', 'Ujian ini sudah pernah dipublikasikan; batalkan publikasi terlebih dahulu')
+    throw new TeacherExamError('PUBLISHED', 'Ujian yang sedang dipublikasikan tidak dapat dihapus')
   }
 }
 
