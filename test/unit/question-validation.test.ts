@@ -163,6 +163,34 @@ describe('question schema', () => {
     }).success).toBe(false)
   })
 
+  it('accepts image-only options for every question type', () => {
+    const image = (key: string) => `<img src="/api/media/${key}.webp" alt="gambar">`
+    const first = 'c'.repeat(32)
+    const second = 'd'.repeat(32)
+
+    expect(questionSchema.safeParse(single({
+      options: [{ text: image(first), isCorrect: true }, { text: image(second), isCorrect: false }],
+    })).success).toBe(true)
+    expect(questionSchema.safeParse({
+      ...single(),
+      type: 'MULTIPLE',
+      options: [{ text: image(first), isCorrect: true }, { text: image(second), isCorrect: true }],
+    }).success).toBe(true)
+    expect(questionSchema.safeParse(matching({
+      options: [
+        { text: image(first), side: 'LEFT', matchKey: '1' },
+        { text: image(second), side: 'LEFT', matchKey: '2' },
+        { text: image(second), side: 'RIGHT', matchKey: '1' },
+        { text: image(first), side: 'RIGHT', matchKey: '2' },
+      ],
+    })).success).toBe(true)
+    expect(questionSchema.safeParse({
+      ...single(),
+      type: 'TRUE_FALSE',
+      options: [{ text: image(first), isCorrect: true }, { text: image(second), isCorrect: false }],
+    }).success).toBe(true)
+  })
+
   it('enforces at least two matching pairs and one partner per left item', () => {
     expect(questionSchema.safeParse(matching({ options: matching().options.slice(0, 3) })).success).toBe(false)
     expect(questionSchema.safeParse(matching({ options: [
