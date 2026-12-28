@@ -301,12 +301,13 @@ describe.skipIf(!enabled)('M2 API integration', () => {
       categoryId: category.id,
       type: 'SINGLE',
       body: `<img src="${imageUrl}" alt="gambar">`,
-      options: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: false }],
+      options: [{ text: `<img src="${imageUrl}" alt="opsi">`, isCorrect: true }, { text: 'B', isCorrect: false }],
     }
     readQuestionBody.mockResolvedValue(questionInput)
     const createQuestion = (await import('../../server/api/teacher/questions/index.post')).default
-    const question = await createQuestion({} as never) as { id: string }
+    const question = await createQuestion({} as never) as { id: string, options: Array<{ text: string }> }
     createdIds.question.push(question.id)
+    expect(question.options[0]?.text).toContain(imageUrl)
 
     readQuestionBody.mockResolvedValue({ ...questionInput, explanation: 'Tetap tersimpan' })
     getRouterParam.mockReturnValue(question.id)

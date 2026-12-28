@@ -134,6 +134,15 @@ describe('teacher question editor utilities', () => {
     if (!emptyResult.success) expect(emptyResult.errors.option[1]).toBe('Teks opsi wajib diisi')
   })
 
+  it('accepts distinct image-only true/false statements', () => {
+    const form = createEmptyQuestion('TRUE_FALSE', 'ckz5h0p8x0000s0m4b3q7r2k1')
+    form.body = '<p>Nilai gambar</p>'
+    form.options[0]!.text = '<img src="/api/media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp" alt="pertama">'
+    form.options[1]!.text = '<img src="/api/media/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.webp" alt="kedua">'
+
+    expect(validateQuestionForm(form).success).toBe(true)
+  })
+
   it('rejects empty rich text after tags are stripped', () => {
     const form = createEmptyQuestion('SINGLE', 'ckz5h0p8x0000s0m4b3q7r2k1')
     form.body = '<p><br></p>'

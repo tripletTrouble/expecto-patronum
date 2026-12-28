@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   editorContentNeedsSync,
   sanitizeEditorContent,
   sanitizePastedContent,
 } from '../../app/components/editor/rich-text-editor-utils'
+
+afterEach(() => vi.unstubAllEnvs())
 
 describe('rich text editor sanitization', () => {
   it('keeps uploaded images with alt text and removes external images', () => {
@@ -17,6 +19,19 @@ describe('rich text editor sanitization', () => {
     expect(result).toContain('alt="diagram"')
     expect(result).not.toContain('example.com')
     expect(result).not.toContain('data:image')
+  })
+
+  it('keeps configured external media URLs in option content', () => {
+    const prefix = 'https://storage.example.test/object/public/media/'
+    vi.stubEnv('MEDIA_PUBLIC_URL_PREFIX', prefix)
+
+    const result = sanitizeEditorContent(
+      `<img src="${prefix}abcdefghijklmnopqrstuvwxyz123456.webp" alt="opsi">`,
+      'option',
+    )
+
+    expect(result).toContain(`src="${prefix}abcdefghijklmnopqrstuvwxyz123456.webp"`)
+    expect(result).toContain('alt="opsi"')
   })
 
   it('keeps the full editor allowlist and removes unsupported markup', () => {

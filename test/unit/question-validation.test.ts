@@ -67,10 +67,17 @@ describe('question schema', () => {
     const prefix = 'https://storage.example.test/object/public/media/'
     const result = createQuestionSchema({ mediaPublicUrlPrefix: prefix }).safeParse(single({
       body: `<p>Soal</p><img src="${prefix}abcdefghijklmnopqrstuvwxyz123456.webp" alt="gambar">`,
+      options: [
+        { text: `<img src="${prefix}abcdefghijklmnopqrstuvwxyz123456.webp" alt="opsi">`, isCorrect: true },
+        { text: 'B', isCorrect: false },
+      ],
     }))
 
     expect(result.success).toBe(true)
-    if (result.success) expect(result.data.body).toContain(`${prefix}abcdefghijklmnopqrstuvwxyz123456.webp`)
+    if (result.success) {
+      expect(result.data.body).toContain(`${prefix}abcdefghijklmnopqrstuvwxyz123456.webp`)
+      expect(result.data.options[0]?.text).toContain(`${prefix}abcdefghijklmnopqrstuvwxyz123456.webp`)
+    }
   })
 
   it('preserves formula sources in body and option round trips', () => {
@@ -138,6 +145,50 @@ describe('question schema', () => {
     expect(questionSchema.safeParse({ ...base, options: [{ text: '', isCorrect: true }, { text: 'B', isCorrect: false }] }).success).toBe(false)
     expect(questionSchema.safeParse({ ...base, options: [{ text: 'A', isCorrect: true }] }).success).toBe(false)
     expect(questionSchema.safeParse({ ...base, options: Array.from({ length: 9 }, (_, index) => ({ text: `Pernyataan ${index}`, isCorrect: index % 2 === 0 })) }).success).toBe(false)
+  })
+
+  it('distinguishes true/false statements by their image media keys', () => {
+    const base = { ...single(), type: 'TRUE_FALSE' }
+    const image = (key: string) => `<img src="/api/media/${key}.webp" alt="gambar">`
+    const first = 'a'.repeat(32)
+    const second = 'b'.repeat(32)
+
+    expect(questionSchema.safeParse({
+      ...base,
+      options: [{ text: image(first), isCorrect: true }, { text: image(second), isCorrect: false }],
+    }).success).toBe(true)
+    expect(questionSchema.safeParse({
+      ...base,
+      options: [{ text: image(first), isCorrect: true }, { text: image(first), isCorrect: false }],
+    }).success).toBe(false)
+  })
+
+  it('accepts image-only options for every question type', () => {
+    const image = (key: string) => `<img src="/api/media/${key}.webp" alt="gambar">`
+    const first = 'c'.repeat(32)
+    const second = 'd'.repeat(32)
+
+    expect(questionSchema.safeParse(single({
+      options: [{ text: image(first), isCorrect: true }, { text: image(second), isCorrect: false }],
+    })).success).toBe(true)
+    expect(questionSchema.safeParse({
+      ...single(),
+      type: 'MULTIPLE',
+      options: [{ text: image(first), isCorrect: true }, { text: image(second), isCorrect: true }],
+    }).success).toBe(true)
+    expect(questionSchema.safeParse(matching({
+      options: [
+        { text: image(first), side: 'LEFT', matchKey: '1' },
+        { text: image(second), side: 'LEFT', matchKey: '2' },
+        { text: image(second), side: 'RIGHT', matchKey: '1' },
+        { text: image(first), side: 'RIGHT', matchKey: '2' },
+      ],
+    })).success).toBe(true)
+    expect(questionSchema.safeParse({
+      ...single(),
+      type: 'TRUE_FALSE',
+      options: [{ text: image(first), isCorrect: true }, { text: image(second), isCorrect: false }],
+    }).success).toBe(true)
   })
 
   it('enforces at least two matching pairs and one partner per left item', () => {

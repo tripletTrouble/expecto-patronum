@@ -88,6 +88,28 @@ describe('exam snapshots', () => {
     expect(snapshot.questions[1].options[0]).toMatchObject({ isCorrect: true })
   })
 
+  it('preserves option rich text through the client snapshot projection', () => {
+    const image = '<img src="/api/media/abcdefghijklmnopqrstuvwxyz123456.webp" alt="opsi">'
+    const source: SnapshotExamInput = {
+      ...exam,
+      questions: exam.questions.map(item => item.question.id === 'q-single'
+        ? {
+            ...item,
+            question: {
+              ...item.question,
+              options: item.question.options.map((option, index) => index === 0 ? { ...option, text: image } : option),
+            },
+          }
+        : item),
+    }
+
+    const snapshot = buildExamSnapshot(source)
+    const client = toClientExamSnapshot(snapshot)
+
+    expect(snapshot.questions.find(question => question.id === 'q-single')?.options[0]?.text).toBe(image)
+    expect(client.questions.find(question => question.id === 'q-single')?.options?.[0]?.text).toBe(image)
+  })
+
   it('keeps stored question and option order when shuffling is disabled', () => {
     const snapshot = buildExamSnapshot(exam)
     const optionIds = (questionId: string) => snapshot.questions.find(question => question.id === questionId)?.options.map(option => option.id)

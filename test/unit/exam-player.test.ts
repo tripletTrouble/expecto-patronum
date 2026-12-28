@@ -69,12 +69,15 @@ describe('exam player content renderer', () => {
   it('sanitizes rich text and adds lazy image loading', () => {
     const renderer = createPlayerContentRenderer('/api/media/')
     const rendered = renderer.render('<p>Aman</p><script>alert(1)</script><img src="/api/media/abcdefghijklmnopqrstuvwxyz123456.webp" width="320" height="180">', 'body')
+    const renderedOption = renderer.render('<img src="/api/media/abcdefghijklmnopqrstuvwxyz123456.webp" alt="opsi">', 'option')
 
     expect(rendered).toContain('Aman')
     expect(rendered).toContain('loading="lazy"')
     expect(rendered).toContain('width="320"')
     expect(rendered).not.toContain('<script')
     expect(rendered).not.toContain('alert(1)')
+    expect(renderedOption).toContain('src="/api/media/abcdefghijklmnopqrstuvwxyz123456.webp"')
+    expect(renderedOption).toContain('loading="lazy"')
   })
 })
 
