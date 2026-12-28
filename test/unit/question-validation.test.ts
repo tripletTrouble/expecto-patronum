@@ -67,10 +67,17 @@ describe('question schema', () => {
     const prefix = 'https://storage.example.test/object/public/media/'
     const result = createQuestionSchema({ mediaPublicUrlPrefix: prefix }).safeParse(single({
       body: `<p>Soal</p><img src="${prefix}abcdefghijklmnopqrstuvwxyz123456.webp" alt="gambar">`,
+      options: [
+        { text: `<img src="${prefix}abcdefghijklmnopqrstuvwxyz123456.webp" alt="opsi">`, isCorrect: true },
+        { text: 'B', isCorrect: false },
+      ],
     }))
 
     expect(result.success).toBe(true)
-    if (result.success) expect(result.data.body).toContain(`${prefix}abcdefghijklmnopqrstuvwxyz123456.webp`)
+    if (result.success) {
+      expect(result.data.body).toContain(`${prefix}abcdefghijklmnopqrstuvwxyz123456.webp`)
+      expect(result.data.options[0]?.text).toContain(`${prefix}abcdefghijklmnopqrstuvwxyz123456.webp`)
+    }
   })
 
   it('preserves formula sources in body and option round trips', () => {

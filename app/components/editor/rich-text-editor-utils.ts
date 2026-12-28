@@ -37,7 +37,9 @@ export function sanitizePastedContent(html: string, mode: 'body' | 'option') {
       th: ['colspan', 'rowspan', 'colwidth'],
       td: ['colspan', 'rowspan', 'colwidth'],
     },
-    allowedSchemes: [],
+    // Keep absolute media URLs through this first pass. The configured editor
+    // sanitizer below removes every image outside the application's media prefix.
+    allowedSchemes: ['http', 'https'],
     allowProtocolRelative: false,
     disallowedTagsMode: 'discard',
   })
