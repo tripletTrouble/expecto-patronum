@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import 'katex/dist/katex.min.css'
+
 import { computed, reactive, ref, watch } from 'vue'
 import { questionPlayerMap, type ClientExamQuestion, type QuestionAnswer } from '../../../components/exam/question-player'
 import { useExamAutosave } from '../../../composables/useExamAutosave'
