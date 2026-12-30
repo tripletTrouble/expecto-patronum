@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { createSanitizer } from '../../shared/question-validation'
 import { createAutosaveQueue } from '../../app/composables/useExamAutosave'
 import { calculateMatchingLines, connectMatchingPair, normalizeMatchingPairs, removeMatchingPair } from '../../app/components/exam/matching-pairs'
 import { createPlayerContentRenderer } from '../../app/components/exam/player-content'
+import { renderRichText } from '../../app/utils/rich-text-renderer'
 import {
   clearTrueFalseAnswer,
   normalizeMultipleAnswer,
@@ -66,6 +68,15 @@ describe('exam player answer normalization', () => {
 })
 
 describe('exam player content renderer', () => {
+  it('renders math formulas the same way as the question preview', () => {
+    const source = '<p>Hasil <span data-type="math" data-latex="\\frac{1}{2}"></span></p>'
+    const mediaPublicUrlPrefix = '/api/media/'
+    const player = createPlayerContentRenderer(mediaPublicUrlPrefix)
+    const previewSanitizer = createSanitizer({ mediaPublicUrlPrefix })
+
+    expect(player.render(source, 'body')).toBe(renderRichText(previewSanitizer.body(source)))
+  })
+
   it('sanitizes rich text and adds lazy image loading', () => {
     const renderer = createPlayerContentRenderer('/api/media/')
     const rendered = renderer.render('<p>Aman</p><script>alert(1)</script><img src="/api/media/abcdefghijklmnopqrstuvwxyz123456.webp" width="320" height="180">', 'body')

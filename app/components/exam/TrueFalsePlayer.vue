@@ -88,7 +88,7 @@ function setAnswer(statementId: string, value: boolean) {
           <tr
             v-for="(statement, index) in renderedStatements"
             :key="statement.id"
-            class="border-t border-[var(--app-shell-border)]"
+            class="border-t border-[var(--app-shell-border)] align-middle"
           >
             <th
               :id="`statement-${statement.id}`"

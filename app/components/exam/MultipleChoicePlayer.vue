@@ -58,7 +58,7 @@ function toggleOption(id: string) {
       <label
         v-for="(option, index) in renderedOptions"
         :key="option.id"
-        class="exam-player__choice flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-3 transition hover:border-primary has-[:focus-visible]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/50"
+        class="exam-player__choice flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-[var(--app-shell-border)] bg-[var(--app-shell-surface)] p-3 transition hover:border-primary has-[:focus-visible]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/50"
         :class="{ 'border-primary bg-primary/10': selectedIds.includes(option.id) }"
       >
         <input
@@ -69,7 +69,7 @@ function toggleOption(id: string) {
           @change="toggleOption(option.id)"
         >
         <span
-          class="mt-1 grid size-5 shrink-0 place-items-center rounded border border-[var(--app-shell-border)] text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary"
+          class="grid size-5 shrink-0 place-items-center rounded border border-[var(--app-shell-border)] text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary"
           :class="selectedIds.includes(option.id) ? 'border-primary bg-primary' : 'bg-[var(--app-shell-surface)]'"
           aria-hidden="true"
         >
