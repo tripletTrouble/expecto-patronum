@@ -285,6 +285,7 @@ function handleDocumentPointerDown(event: PointerEvent) {
   const target = event.target
   if (!(target instanceof Node)) return
   if (activeFieldElement()?.contains(target) || isEditorControl(target)) return
+  if (target instanceof Element && target.closest('[data-question-editor-field]')) return
   activeFieldId.value = null
 }
 
@@ -292,7 +293,10 @@ function handleDocumentFocusIn(event: FocusEvent) {
   if (!activeFieldId.value || overlayFieldId.value) return
   const target = event.target
   if (!(target instanceof Node)) return
-  if (activeFieldElement()?.contains(target)) return
+  const field = activeFieldElement()
+  // The drawer may temporarily reclaim focus while the preview is replaced by the editor.
+  if (field?.contains(target) || (field && target.contains(field))) return
+  if (target instanceof Element && target.closest('[data-question-editor-field]')) return
   activeFieldId.value = null
 }
 
