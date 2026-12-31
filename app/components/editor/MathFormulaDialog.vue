@@ -136,7 +136,7 @@
             Batal
           </UButton>
           <UButton type="submit">
-            Sisipkan
+            {{ actionLabel }}
           </UButton>
         </div>
       </form>
@@ -145,16 +145,31 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import 'katex/dist/katex.min.css'
 
 import { MAX_LATEX_LENGTH, renderMath } from '../../utils/math-renderer'
 
+const props = withDefaults(defineProps<{
+  initialLatex?: string
+}>(), {
+  initialLatex: '',
+})
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ insert: [latex: string] }>()
 const latex = ref('')
 const latexInput = ref<HTMLTextAreaElement | null>(null)
 const error = ref('')
+const actionLabel = computed(() => props.initialLatex ? 'Perbarui rumus' : 'Sisipkan')
+
+watch(open, async (isOpen) => {
+  if (!isOpen) return
+  latex.value = props.initialLatex
+  error.value = ''
+  await nextTick()
+  latexInput.value?.focus()
+  latexInput.value?.setSelectionRange(latex.value.length, latex.value.length)
+})
 
 const symbolGroups = [
   { label: 'Struktur', symbols: [

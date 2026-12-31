@@ -354,6 +354,93 @@ body.dashboard-page {
   opacity: 0.7;
 }
 
+.question-editor-field__preview {
+  position: relative;
+  min-height: 4.5rem;
+  padding: 0.875rem 2.5rem 0.875rem 1rem;
+  border: 1px dashed rgb(148 163 184 / 0.5);
+  border-radius: 0.75rem;
+  background: var(--app-shell-bg);
+  color: var(--app-shell-text);
+  cursor: text;
+  text-align: left;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.question-editor-field__preview:hover {
+  border-color: rgb(103 232 249 / 0.65);
+  background: rgb(15 23 42 / 0.4);
+}
+
+.question-editor-field__preview:focus-visible {
+  outline: 2px solid rgb(103 232 249);
+  outline-offset: 2px;
+}
+
+.question-editor-field__preview-content {
+  min-height: 2rem;
+}
+
+.question-editor-field__placeholder {
+  display: block;
+  min-height: 2rem;
+  color: var(--app-shell-muted);
+}
+
+.question-editor-field__edit-icon {
+  position: absolute;
+  top: 0.875rem;
+  right: 0.875rem;
+  color: var(--app-shell-muted);
+}
+
+.question-editor-field__editor {
+  border-radius: 0.75rem;
+}
+
+.question-editor-field__editor--active {
+  outline: 2px solid rgb(103 232 249 / 0.72);
+  outline-offset: 2px;
+}
+
+.question-editor-field__error {
+  margin-top: 0.5rem;
+  color: rgb(253 164 175);
+  font-size: 0.875rem;
+}
+
+.question-editor-key-control {
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 0.5rem;
+  padding: 0.375rem 0.625rem;
+  color: var(--app-shell-muted);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.question-editor-key-control:hover,
+.question-editor-key-control--selected {
+  background: rgb(16 185 129 / 0.14);
+  color: rgb(110 231 183);
+}
+
+.question-editor-key-control:focus-within {
+  outline: 2px solid rgb(103 232 249);
+  outline-offset: 2px;
+}
+
+.question-editor-key-control input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,

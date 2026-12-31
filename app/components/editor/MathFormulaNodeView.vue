@@ -2,6 +2,7 @@
   <NodeViewWrapper
     as="span"
     class="math-formula-node"
+    @click="selectFormula"
   >
     <MathFormulaView :latex="node.attrs.latex" />
   </NodeViewWrapper>
@@ -12,5 +13,11 @@ import { NodeViewWrapper, type NodeViewProps } from '@tiptap/vue-3'
 
 import MathFormulaView from './MathFormulaView.vue'
 
-defineProps<NodeViewProps>()
+const props = defineProps<NodeViewProps>()
+
+function selectFormula(event: MouseEvent) {
+  event.stopPropagation()
+  const position = typeof props.getPos === 'function' ? props.getPos() : props.getPos
+  if (typeof position === 'number') props.editor.commands.setNodeSelection(position)
+}
 </script>
