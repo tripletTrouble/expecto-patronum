@@ -9,7 +9,9 @@ import {
   questionTypeLabel,
 } from '../../../components/teacher/questions/question-editor-utils'
 import type {
+  EditableQuestionType,
   QuestionForm,
+  QuestionSubmitIntent,
   SavedQuestion,
 } from '../../../components/teacher/questions/question-editor-utils'
 import {
@@ -90,6 +92,8 @@ const isCreateQuestionDrawerOpen = ref(false)
 const isCreatingQuestion = ref(false)
 const createQuestionError = ref('')
 const createQuestionEditorKey = ref(0)
+const createQuestionDefaultCategoryId = ref('')
+const createQuestionDefaultType = ref<EditableQuestionType>('SINGLE')
 const isEditQuestionDrawerOpen = ref(false)
 const editingQuestion = ref<SavedQuestion | null>(null)
 const isUpdatingQuestion = ref(false)
@@ -188,6 +192,8 @@ function currentCategoryName() {
 
 function openCreateQuestion() {
   createQuestionError.value = ''
+  createQuestionDefaultCategoryId.value = selectedCategoryId.value ?? ''
+  createQuestionDefaultType.value = 'SINGLE'
   createQuestionEditorKey.value += 1
   isCreateQuestionDrawerOpen.value = true
 }
@@ -217,19 +223,38 @@ function openEditQuestion(question: Question) {
   isEditQuestionDrawerOpen.value = true
 }
 
-async function createQuestion(input: QuestionForm) {
+async function createQuestion(input: QuestionForm, intent: QuestionSubmitIntent = 'save') {
+  if (isCreatingQuestion.value) return
   isCreatingQuestion.value = true
   createQuestionError.value = ''
   try {
     await $fetch('/api/teacher/questions', { method: 'POST', body: input })
-    isCreateQuestionDrawerOpen.value = false
-    await Promise.all([loadCategories(), loadQuestions()])
   }
   catch (error: unknown) {
     createQuestionError.value = errorMessageFrom(
       error,
       'Soal belum dapat disimpan. Silakan periksa kembali isian Anda.',
     )
+    isCreatingQuestion.value = false
+    return
+  }
+
+  if (intent === 'saveAndCreate') {
+    createQuestionDefaultCategoryId.value = input.categoryId
+    createQuestionDefaultType.value = input.type
+    createQuestionEditorKey.value += 1
+  }
+  else {
+    isCreateQuestionDrawerOpen.value = false
+  }
+
+  try {
+    await Promise.all([loadCategories(), loadQuestions()])
+  }
+  catch {
+    const refreshMessage = 'Soal tersimpan, tetapi daftar soal belum dapat diperbarui. Silakan muat ulang.'
+    if (intent === 'saveAndCreate') createQuestionError.value = refreshMessage
+    else errorMessage.value = refreshMessage
   }
   finally {
     isCreatingQuestion.value = false
@@ -848,7 +873,7 @@ await loadWorkspace()
       :handle="false"
       :handle-only="true"
       :title="createQuestionTitle"
-      :description="`Isi blok pertanyaan dan opsi untuk ${currentCategoryName()}.`"
+      :description="`Isi pertanyaan dan pilihan jawaban untuk ${currentCategoryName()}.`"
       :close="{ color: 'neutral', variant: 'ghost' }"
       :ui="{ overlay: 'z-40', content: 'z-[60] w-full sm:max-w-2xl lg:max-w-5xl' }"
     >
@@ -856,10 +881,12 @@ await loadWorkspace()
         <QuestionEditor
           :key="createQuestionEditorKey"
           :categories="categoryTree.map(category => ({ id: category.id, name: category.label }))"
-          :default-category-id="selectedCategoryId"
+          :default-category-id="createQuestionDefaultCategoryId"
+          :default-type="createQuestionDefaultType"
           :show-category="false"
           :submitting="isCreatingQuestion"
           :server-error="createQuestionError"
+          allow-save-and-create
           @submit="createQuestion"
           @cancel="isCreateQuestionDrawerOpen = false"
         />

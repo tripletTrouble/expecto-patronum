@@ -19,140 +19,156 @@
         @mousedown.prevent
       >
         <button
-          v-for="tool in inlineTools"
-          :key="tool.name"
+          v-if="compactToolbar"
           type="button"
           class="rich-text-editor__button"
-          :class="{ 'is-active': tool.isActive() }"
-          :title="tool.label"
-          :aria-label="tool.label"
-          :aria-pressed="tool.isActive()"
+          :aria-expanded="isToolbarExpanded"
+          :aria-label="isToolbarExpanded ? 'Sembunyikan alat pemformatan' : 'Tampilkan alat pemformatan'"
+          :title="isToolbarExpanded ? 'Sembunyikan alat pemformatan' : 'Tampilkan alat pemformatan'"
           :disabled="disabled"
-          @click="tool.run()"
+          @click="isToolbarExpanded = !isToolbarExpanded"
         >
-          <span aria-hidden="true">{{ tool.symbol }}</span>
+          <span aria-hidden="true">Aa</span>
         </button>
-        <span
-          class="rich-text-editor__separator"
-          aria-hidden="true"
-        />
-        <button
-          type="button"
-          class="rich-text-editor__button"
-          :class="{ 'is-active': editor.isActive('bulletList') }"
-          title="Daftar berpoin"
-          aria-label="Daftar berpoin"
-          :aria-pressed="editor.isActive('bulletList')"
-          :disabled="disabled"
-          @click="editor.chain().focus().toggleBulletList().run()"
-        >
-          •
-        </button>
-        <button
-          type="button"
-          class="rich-text-editor__button"
-          title="Sisipkan rumus"
-          aria-label="Sisipkan rumus"
-          :disabled="disabled"
-          @click="isMathDialogOpen = true"
-        >
-          <span aria-hidden="true">∑</span>
-        </button>
-        <button
-          type="button"
-          class="rich-text-editor__button"
-          title="Sisipkan gambar"
-          aria-label="Sisipkan gambar"
-          :disabled="disabled || isUploading"
-          @click="imageInput?.click()"
-        >
-          <span aria-hidden="true">▧</span>
-        </button>
-        <input
-          ref="imageInput"
-          class="sr-only"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          capture="environment"
-          @change="selectImage"
-        >
-        <button
-          type="button"
-          class="rich-text-editor__button"
-          :class="{ 'is-active': editor.isActive('orderedList') }"
-          title="Daftar bernomor"
-          aria-label="Daftar bernomor"
-          :aria-pressed="editor.isActive('orderedList')"
-          :disabled="disabled"
-          @click="editor.chain().focus().toggleOrderedList().run()"
-        >
-          1.
-        </button>
-        <button
-          type="button"
-          class="rich-text-editor__button"
-          title="Sisipkan tabel"
-          aria-label="Sisipkan tabel"
-          :disabled="disabled"
-          @click="editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()"
-        >
-          ▦
-        </button>
-        <template v-if="editor.isActive('table')">
+        <template v-if="!compactToolbar || isToolbarExpanded">
+          <button
+            v-for="tool in inlineTools"
+            :key="tool.name"
+            type="button"
+            class="rich-text-editor__button"
+            :class="{ 'is-active': tool.isActive() }"
+            :title="tool.label"
+            :aria-label="tool.label"
+            :aria-pressed="tool.isActive()"
+            :disabled="disabled"
+            @click="tool.run()"
+          >
+            <span aria-hidden="true">{{ tool.symbol }}</span>
+          </button>
           <span
             class="rich-text-editor__separator"
             aria-hidden="true"
           />
           <button
+            v-if="mode === 'body'"
             type="button"
             class="rich-text-editor__button"
-            title="Tambah baris"
-            aria-label="Tambah baris"
+            :class="{ 'is-active': editor.isActive('bulletList') }"
+            title="Daftar berpoin"
+            aria-label="Daftar berpoin"
+            :aria-pressed="editor.isActive('bulletList')"
             :disabled="disabled"
-            @click="editor.chain().focus().addRowAfter().run()"
+            @click="editor.chain().focus().toggleBulletList().run()"
           >
-            <span aria-hidden="true">＋↕</span>
+            •
           </button>
           <button
             type="button"
             class="rich-text-editor__button"
-            title="Hapus baris"
-            aria-label="Hapus baris"
+            title="Sisipkan rumus"
+            aria-label="Sisipkan rumus"
             :disabled="disabled"
-            @click="editor.chain().focus().deleteRow().run()"
+            @click="openMathDialog"
           >
-            <span aria-hidden="true">－↕</span>
+            <span aria-hidden="true">∑</span>
           </button>
           <button
             type="button"
             class="rich-text-editor__button"
-            title="Tambah kolom"
-            aria-label="Tambah kolom"
-            :disabled="disabled"
-            @click="editor.chain().focus().addColumnAfter().run()"
+            title="Sisipkan gambar"
+            aria-label="Sisipkan gambar"
+            :disabled="disabled || isUploading"
+            @click="imageInput?.click()"
           >
-            <span aria-hidden="true">＋↔</span>
+            <span aria-hidden="true">▧</span>
+          </button>
+          <input
+            ref="imageInput"
+            class="sr-only"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            capture="environment"
+            @change="selectImage"
+          >
+          <button
+            v-if="mode === 'body'"
+            type="button"
+            class="rich-text-editor__button"
+            :class="{ 'is-active': editor.isActive('orderedList') }"
+            title="Daftar bernomor"
+            aria-label="Daftar bernomor"
+            :aria-pressed="editor.isActive('orderedList')"
+            :disabled="disabled"
+            @click="editor.chain().focus().toggleOrderedList().run()"
+          >
+            1.
           </button>
           <button
             type="button"
             class="rich-text-editor__button"
-            title="Hapus kolom"
-            aria-label="Hapus kolom"
+            title="Sisipkan tabel"
+            aria-label="Sisipkan tabel"
             :disabled="disabled"
-            @click="editor.chain().focus().deleteColumn().run()"
+            @click="editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()"
           >
-            <span aria-hidden="true">－↔</span>
+            ▦
           </button>
-          <button
-            type="button"
-            class="rich-text-editor__button"
-            title="Hapus tabel"
-            aria-label="Hapus tabel"
-            :disabled="disabled"
-            @click="editor.chain().focus().deleteTable().run()"
-          >
-            <span aria-hidden="true">⌫</span>
-          </button>
+          <template v-if="editor.isActive('table')">
+            <span
+              class="rich-text-editor__separator"
+              aria-hidden="true"
+            />
+            <button
+              type="button"
+              class="rich-text-editor__button"
+              title="Tambah baris"
+              aria-label="Tambah baris"
+              :disabled="disabled"
+              @click="editor.chain().focus().addRowAfter().run()"
+            >
+              <span aria-hidden="true">＋↕</span>
+            </button>
+            <button
+              type="button"
+              class="rich-text-editor__button"
+              title="Hapus baris"
+              aria-label="Hapus baris"
+              :disabled="disabled"
+              @click="editor.chain().focus().deleteRow().run()"
+            >
+              <span aria-hidden="true">－↕</span>
+            </button>
+            <button
+              type="button"
+              class="rich-text-editor__button"
+              title="Tambah kolom"
+              aria-label="Tambah kolom"
+              :disabled="disabled"
+              @click="editor.chain().focus().addColumnAfter().run()"
+            >
+              <span aria-hidden="true">＋↔</span>
+            </button>
+            <button
+              type="button"
+              class="rich-text-editor__button"
+              title="Hapus kolom"
+              aria-label="Hapus kolom"
+              :disabled="disabled"
+              @click="editor.chain().focus().deleteColumn().run()"
+            >
+              <span aria-hidden="true">－↔</span>
+            </button>
+            <button
+              type="button"
+              class="rich-text-editor__button"
+              title="Hapus tabel"
+              aria-label="Hapus tabel"
+              :disabled="disabled"
+              @click="editor.chain().focus().deleteTable().run()"
+            >
+              <span aria-hidden="true">⌫</span>
+            </button>
+          </template>
         </template>
       </div>
       <p
@@ -177,6 +193,7 @@
     </template>
     <MathFormulaDialog
       v-model:open="isMathDialogOpen"
+      :initial-latex="mathDialogInitialLatex"
       @insert="insertMath"
     />
   </div>
@@ -196,7 +213,7 @@ import BulletList from '@tiptap/extension-bullet-list'
 import OrderedList from '@tiptap/extension-ordered-list'
 import ListItem from '@tiptap/extension-list-item'
 import { TableKit } from '@tiptap/extension-table'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 import { UploadedImage } from './image-extension'
 import { MathFormula } from './math-extension'
@@ -210,22 +227,49 @@ const props = withDefaults(defineProps<{
   disabled?: boolean
   mode?: 'body' | 'option'
   editorLabel?: string
+  autofocus?: boolean
+  compactToolbar?: boolean
+  active?: boolean
 }>(), {
   modelValue: '',
   placeholder: 'Tulis pertanyaan...',
   disabled: false,
   mode: 'body',
   editorLabel: 'Isi pertanyaan',
+  autofocus: false,
+  compactToolbar: false,
+  active: true,
 })
 
-const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+const emit = defineEmits<{
+  'update:modelValue': [value: string]
+  'update:uploading': [value: boolean]
+  'update:upload-error': [value: string]
+  'update:overlay': [value: boolean]
+  'ready': []
+}>()
 const imageInput = ref<HTMLInputElement | null>(null)
 const uploadState = ref<ImageUploadState>({ progress: 0, error: '' })
+const imageInsertionRange = ref<{ from: number, to: number } | null>(null)
+const isDestroyed = ref(false)
 const isUploading = ref(false)
+const isToolbarExpanded = ref(false)
 const isMathDialogOpen = ref(false)
+const mathDialogInitialLatex = ref('')
+const mathSelectionRange = ref<{ from: number, to: number } | null>(null)
 
 async function insertImage(file: File) {
+  const currentEditor = editor.value
+  if (!currentEditor || isUploading.value) return
+
+  imageInsertionRange.value = {
+    from: currentEditor.state.selection.from,
+    to: currentEditor.state.selection.to,
+  }
+  uploadState.value.error = ''
+  emit('update:upload-error', '')
   isUploading.value = true
+  emit('update:uploading', true)
   try {
     const uploaded = await uploadImage(file, uploadState.value)
     let alt = ''
@@ -235,19 +279,60 @@ async function insertImage(file: File) {
     catch {
       // Some browsers block page prompts; an empty alt text is still valid for an optional description.
     }
-    editor.value?.chain().focus().insertContent({ type: 'uploadedImage', attrs: { src: uploaded.url, alt } }).run()
+    if (isDestroyed.value) return
+    const content = { type: 'uploadedImage', attrs: { src: uploaded.url, alt } }
+    const range = imageInsertionRange.value
+    if (range) {
+      currentEditor.commands.insertContentAt(range, content, { updateSelection: props.active })
+      if (props.active && !props.disabled) currentEditor.commands.focus()
+    }
+    else if (!props.disabled) {
+      currentEditor.chain().focus().insertContent(content).run()
+    }
   }
   catch {
-    // The upload helper provides the Indonesian error message.
+    emit('update:upload-error', uploadState.value.error || 'Gambar gagal diunggah. Coba lagi.')
   }
   finally {
     isUploading.value = false
+    imageInsertionRange.value = null
+    emit('update:uploading', false)
     if (imageInput.value) imageInput.value.value = ''
   }
 }
 
+function selectedMath() {
+  const selection = editor.value?.state.selection as {
+    from: number
+    to: number
+    node?: { type?: { name?: string }, attrs?: { latex?: unknown } }
+  } | undefined
+  if (selection?.node?.type?.name !== 'math') return null
+  return {
+    from: selection.from,
+    to: selection.to,
+    latex: typeof selection.node.attrs?.latex === 'string' ? selection.node.attrs.latex : '',
+  }
+}
+
+function openMathDialog() {
+  const selected = selectedMath()
+  mathSelectionRange.value = selected ? { from: selected.from, to: selected.to } : null
+  mathDialogInitialLatex.value = selected?.latex ?? ''
+  isMathDialogOpen.value = true
+}
+
 function insertMath(latex: string) {
-  editor.value?.chain().focus().insertContent({ type: 'math', attrs: { latex } }).run()
+  const currentEditor = editor.value
+  if (!currentEditor) return
+  const range = mathSelectionRange.value
+  if (range) {
+    currentEditor.chain().focus().deleteRange(range).insertContent({ type: 'math', attrs: { latex } }).run()
+  }
+  else {
+    currentEditor.chain().focus().insertContent({ type: 'math', attrs: { latex } }).run()
+  }
+  mathSelectionRange.value = null
 }
 
 function selectImage(event: Event) {
@@ -255,8 +340,12 @@ function selectImage(event: Event) {
   if (file) void insertImage(file)
 }
 
-const editor = useEditor({
+onBeforeUnmount(() => {
+  isDestroyed.value = true
+})
 
+const editor = useEditor({
+  autofocus: props.autofocus ? 'start' : false,
   content: sanitizeEditorContent(props.modelValue, props.mode),
   editable: !props.disabled,
   extensions: [
@@ -299,10 +388,23 @@ const editor = useEditor({
       return true
     },
   },
+  onCreate: () => {
+    emit('ready')
+  },
   onUpdate: ({ editor: currentEditor }) => {
     emit('update:modelValue', sanitizeEditorContent(currentEditor.getHTML(), props.mode))
   },
 })
+
+function focus(position: 'start' | 'end' = 'end') {
+  return editor.value?.commands.focus(position) ?? false
+}
+
+defineExpose({ focus })
+
+watch(isMathDialogOpen, (open) => {
+  emit('update:overlay', open)
+}, { flush: 'sync' })
 
 watch(() => props.modelValue, (value) => {
   const currentEditor = editor.value
@@ -311,6 +413,11 @@ watch(() => props.modelValue, (value) => {
   if (editorContentNeedsSync(currentEditor.getHTML(), value, props.mode)) {
     currentEditor.commands.setContent(sanitizeEditorContent(value, props.mode), { emitUpdate: false })
   }
+})
+
+watch(() => props.disabled, (disabled) => {
+  editor.value?.setEditable(!disabled)
+  if (!disabled && props.autofocus) void nextTick(() => editor.value?.commands.focus('start'))
 })
 
 const inlineTools = computed(() => editor.value
